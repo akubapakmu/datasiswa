@@ -1,9 +1,11 @@
-import { Printer, Sparkles, Trash2 } from 'lucide-react'
+import { Download, Printer, Sparkles, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { generateRpmWithGemini } from '../../services/gemini'
-import type { RpmModule, RpmModuleInput } from '../../types/muria'
+import type { RpmModule, RpmModuleInput, UserProfile } from '../../types/muria'
+import { exportRpmPdf } from '../../utils/exportDocuments'
 
 interface RpmModuleViewProps {
+  profile?: UserProfile
   modules: RpmModule[]
   geminiApiKey: string
   initialDraft?: Partial<RpmModuleInput> | null
@@ -25,6 +27,7 @@ const EMPTY_RPM: RpmModuleInput = {
 }
 
 export function RpmModuleView({
+  profile,
   modules,
   geminiApiKey,
   initialDraft,
@@ -43,7 +46,7 @@ export function RpmModuleView({
   async function handleGenerateAi() {
     if (!geminiApiKey.trim()) {
       onNotify(
-        'Masukkan Google Gemini API Key di menu Pengaturan untuk menggunakan Generator AI.',
+        'Masukkan Kode Akses Asisten AI di menu Pengaturan untuk menggunakan penyusun otomatis.',
         'error',
       )
       return
@@ -56,10 +59,10 @@ export function RpmModuleView({
     try {
       const aiDraft = await generateRpmWithGemini(geminiApiKey, form)
       setForm((prev) => ({ ...prev, ...aiDraft }))
-      onNotify('Draf RPM berhasil disusun oleh Gemini AI. Silakan tinjau lalu simpan.')
+      onNotify('Draf RPM berhasil disusun oleh Asisten AI. Silakan tinjau lalu simpan.')
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : 'Gagal menghubungi Gemini AI.',
+        error instanceof Error ? error.message : 'Gagal menghubungi layanan Asisten AI.',
         'error',
       )
     } finally {
@@ -87,19 +90,32 @@ export function RpmModuleView({
             Generator RPM (Modul Ajar)
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Susun Rencana Pembelajaran Mendalam secara manual atau berbantuan AI,
-            tersimpan otomatis dan siap cetak.
+            Susun Rencana Pembelajaran Mendalam secara manual atau berbantuan Asisten AI,
+            tersimpan otomatis lengkap unduh PDF resmi.
           </p>
         </div>
         {selected && (
-          <button
-            type="button"
-            onClick={() => window.print()}
-            className="no-print inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
-          >
-            <Printer className="h-4 w-4" aria-hidden="true" />
-            Cetak Modul Terpilih
-          </button>
+          <div className="no-print flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                exportRpmPdf(selected, profile)
+                onNotify(`PDF Modul Ajar "${selected.judul}" berhasil diunduh.`)
+              }}
+              className="btn-primary inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              Unduh PDF
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
+            >
+              <Printer className="h-4 w-4" aria-hidden="true" />
+              Cetak
+            </button>
+          </div>
         )}
       </div>
 

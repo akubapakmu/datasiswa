@@ -38,8 +38,8 @@ export function PengaturanModule({
             Pengaturan Akun &amp; Sekolah
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Kelola identitas guru, data sekolah Kabupaten Kudus, Gemini API Key, dan tema
-            monokrom Terang/Gelap.
+            Kelola identitas guru, data sekolah Kabupaten Kudus, kode akses asisten AI, dan
+            tema monokrom Terang/Gelap.
           </p>
         </div>
 
@@ -156,10 +156,10 @@ export function PengaturanModule({
             className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]"
           >
             <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
-            Google Gemini API Key (Opsional — Generator RPM &amp; Bank Soal AI)
+            Kode Akses Asisten AI (Opsional — untuk Generator RPM &amp; Bank Soal)
           </label>
           <p className="mb-2 text-xs text-[var(--color-ink-subtle)]">
-            Tersimpan pribadi pada profil akun Anda dan hanya dipakai saat fitur AI digunakan.
+            Tersimpan pribadi pada profil akun Anda dan hanya dipakai saat fitur bantu AI digunakan.
           </p>
           <div className="relative">
             <input
@@ -167,13 +167,13 @@ export function PengaturanModule({
               type={showKey ? 'text' : 'password'}
               value={form.geminiApiKey}
               onChange={(e) => setForm({ ...form, geminiApiKey: e.target.value })}
-              placeholder="AIza..."
+              placeholder="Masukkan kode akses AI (opsional)"
               className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] py-2 pr-10 pl-3 text-xs outline-none focus:border-[var(--color-ink)]"
             />
             <button
               type="button"
               onClick={() => setShowKey((prev) => !prev)}
-              aria-label="Tampilkan atau sembunyikan API key"
+              aria-label="Tampilkan atau sembunyikan kode akses AI"
               className="absolute top-1/2 right-3 -translate-y-1/2 text-[var(--color-ink-subtle)]"
             >
               {showKey ? (

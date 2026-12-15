@@ -148,3 +148,15 @@ export function Textarea({
     />
   )
 }
+
+export function Skeleton({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
+  return (
+    <div
+      className={cn(
+        'animate-pulse rounded-lg bg-[var(--color-surface-muted)]',
+        className,
+      )}
+      {...props}
+    />
+  )
+}

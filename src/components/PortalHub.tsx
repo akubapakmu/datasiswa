@@ -1,10 +1,34 @@
-import type { AnnouncementItem, MuriaModule, UserProfile } from '../types/muria'
+import { motion } from 'framer-motion'
+import { useMemo, useState } from 'react'
+import {
+  Area,
+  AreaChart,
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
+import type { FormativeGradeRecord } from '../types/books'
+import type {
+  AnnouncementItem,
+  GradeRecord,
+  MuriaModule,
+  UserProfile,
+} from '../types/muria'
+import type { Student } from '../types/student'
 import { Icon, type IconName } from './ui/Icon'
+import { NanoVisualStage, StaggerGrid, StaggerItem } from './ui/MotionPrimitives'
 import { Button } from './ui/primitives'
 
 interface PortalHubProps {
   profile: UserProfile
   isSuperAdmin: boolean
+  students: Student[]
+  grades: GradeRecord[]
+  formativeGrades: FormativeGradeRecord[]
   counts: {
     students: number
     activeStudents: number
@@ -19,6 +43,10 @@ interface PortalHubProps {
   }
   quote: AnnouncementItem | null
   onSelectModule: (module: MuriaModule) => void
+  onOpenCommandPalette: () => void
+  onExportStudentsExcel: () => void
+  onExportStudentsPdf: () => void
+  onExportGradesExcel: () => void
 }
 
 const SERVICES: Array<{
@@ -54,51 +82,67 @@ const SERVICES: Array<{
     id: 'rpm',
     title: 'Generator RPM',
     category: 'Perencanaan',
-    subtitle: 'Susun Modul Ajar dari data CP/TP atau bantuan AI siap cetak.',
+    subtitle: 'Susun Modul Ajar dari data CP/TP atau asisten AI lengkap unduh PDF.',
     icon: 'sparkles',
   },
   {
     id: 'bank-soal',
     title: 'Bank Soal',
     category: 'Evaluasi',
-    subtitle: 'Butir soal pilihan ganda & uraian lengkap kunci jawaban & cetak.',
+    subtitle: 'Butir soal pilihan ganda & uraian lengkap kunci jawaban & lembar PDF.',
     icon: 'book',
   },
   {
     id: 'penilaian',
     title: 'Penilaian (SANDI)',
     category: 'Evaluasi',
-    subtitle: 'Formatif TP1–TP8, Sumatif, Remedial/Pengayaan, Konversi, & e-Rapor.',
+    subtitle: 'Formatif TP1–TP8, Sumatif, Remedial, Konversi, Excel & e-Rapor PDF.',
     icon: 'clipboard',
   },
   {
     id: 'pemberitahuan',
     title: 'Pemberitahuan',
     category: 'Komunikasi',
-    subtitle: 'Quote harian, pengumuman sekolah, dan pesan koordinasi admin.',
+    subtitle: 'Quote harian, pengumuman sekolah, dan pesan koordinasi tim.',
     icon: 'bell',
   },
   {
     id: 'pengaturan',
     title: 'Pengaturan',
-    category: 'Akun',
-    subtitle: 'Profil guru & sekolah Kudus, kunci AI opsional, dan tema tampilan.',
+    category: 'Akun & Sekolah',
+    subtitle: 'Profil guru & NPSN sekolah Kudus, kode akses asisten AI, dan tema.',
     icon: 'settings',
+  },
+  {
+    id: 'panduan',
+    title: 'Panduan Pengguna',
+    category: 'Bantuan',
+    subtitle: 'Dokumentasi langkah demi langkah seluruh modul MuriaEdu.',
+    icon: 'file',
   },
 ]
 
 export function PortalHub({
   profile,
   isSuperAdmin,
+  students,
+  grades,
+  formativeGrades,
   counts,
   quote,
   onSelectModule,
+  onOpenCommandPalette,
+  onExportStudentsExcel,
+  onExportStudentsPdf,
+  onExportGradesExcel,
 }: PortalHubProps) {
+  const [chartView, setChartView] = useState<'kelas' | 'nilai'>('kelas')
+
   const kpis = [
     {
       label: 'Siswa Aktif',
       value: String(counts.activeStudents),
-      sub: `dari ${counts.students} total siswa`,
+      sub: `dari ${counts.students} total peserta didik`,
       target: 'administrasi' as MuriaModule,
     },
     {
@@ -110,7 +154,7 @@ export function PortalHub({
     {
       label: 'Modul RPM & Soal',
       value: String(counts.rpm + counts.questions),
-      sub: `${counts.rpm} RPM · ${counts.questions} soal`,
+      sub: `${counts.rpm} RPM · ${counts.questions} butir soal`,
       target: 'rpm' as MuriaModule,
     },
     {
@@ -125,112 +169,377 @@ export function PortalHub({
     },
   ]
 
+  const classChartData = useMemo(() => {
+    const map = new Map<string, { kelas: string; aktif: number; total: number }>()
+    for (const s of students) {
+      const key = s.kelas || 'Umum'
+      const prev = map.get(key) ?? { kelas: key, aktif: 0, total: 0 }
+      prev.total += 1
+      if (s.status === 'Aktif') prev.aktif += 1
+      map.set(key, prev)
+    }
+    const sorted = Array.from(map.values()).sort((a, b) =>
+      a.kelas.localeCompare(b.kelas, 'id'),
+    )
+    if (sorted.length > 0) return sorted.slice(0, 8)
+    return [
+      { kelas: 'Kelas 1', aktif: 0, total: 0 },
+      { kelas: 'Kelas 2', aktif: 0, total: 0 },
+      { kelas: 'Kelas 3', aktif: 0, total: 0 },
+      { kelas: 'Kelas 4', aktif: 0, total: 0 },
+      { kelas: 'Kelas 5', aktif: 0, total: 0 },
+      { kelas: 'Kelas 6', aktif: 0, total: 0 },
+    ]
+  }, [students])
+
+  const gradeChartData = useMemo(() => {
+    const map = new Map<string, { mapel: string; sum: number; count: number }>()
+    for (const g of grades) {
+      const key = g.mapel.slice(0, 12)
+      const prev = map.get(key) ?? { mapel: key, sum: 0, count: 0 }
+      prev.sum += g.nilaiAkhir
+      prev.count += 1
+      map.set(key, prev)
+    }
+    for (const f of formativeGrades) {
+      const key = f.mapel.slice(0, 12)
+      const prev = map.get(key) ?? { mapel: key, sum: 0, count: 0 }
+      prev.sum += f.nilai
+      prev.count += 1
+      map.set(key, prev)
+    }
+    const rows = Array.from(map.values()).map((item) => ({
+      mapel: item.mapel,
+      rata: Math.round(item.sum / item.count),
+    }))
+    if (rows.length > 0) return rows.slice(0, 8)
+    return [
+      { mapel: 'Matematika', rata: 0 },
+      { mapel: 'B. Indonesia', rata: 0 },
+      { mapel: 'IPAS', rata: 0 },
+      { mapel: 'PPKn', rata: 0 },
+      { mapel: 'PJOK', rata: 0 },
+    ]
+  }, [grades, formativeGrades])
+
   return (
-    <div className="space-y-6 animate-fade-in">
-      <section className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--color-ink-subtle)]">
-            <span className="font-medium text-[var(--color-ink)]">{profile.role}</span>
-            <span>/</span>
-            <span>{profile.namaSekolah || 'Kabupaten Kudus'}</span>
-            {profile.npsn && (
-              <>
+    <div className="space-y-6">
+      {/* Vercel Monochrome Hero Banner + Nano Banana Artwork */}
+      <NanoVisualStage
+        src="/visuals/banner-muria.jpg"
+        alt="Ilustrasi pegunungan Muria monokrom"
+        className="min-h-[196px] border-[var(--color-line)]"
+        imgClassName="absolute inset-0 opacity-60"
+        overlay={
+          <div className="relative z-10 flex flex-col justify-between gap-5 bg-gradient-to-r from-black/85 via-black/70 to-black/35 p-6 text-white sm:flex-row sm:items-end sm:p-8">
+            <div className="max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2 text-xs text-neutral-300">
+                <span className="font-semibold text-white">{profile.role}</span>
                 <span>/</span>
-                <span className="font-mono-num">NPSN {profile.npsn}</span>
-              </>
-            )}
-          </div>
-          <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-            Ringkasan Portal
-          </h1>
-          <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            {quote?.isi ||
-              `Selamat datang, ${profile.nama}. Seluruh administrasi kelas, kurikulum, dan penilaian siap dikelola.`}
-          </p>
-        </div>
+                <span>{profile.namaSekolah || 'Kabupaten Kudus'}</span>
+                {profile.npsn && (
+                  <>
+                    <span>/</span>
+                    <span className="font-mono-num">NPSN {profile.npsn}</span>
+                  </>
+                )}
+              </div>
+              <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Selamat datang, {profile.nama}
+              </h1>
+              <p className="mt-1.5 text-sm leading-relaxed text-neutral-300">
+                {quote?.isi ||
+                  'Seluruh administrasi kelas, kurikulum CP/TP/ATP, kalender pendidikan, dan penilaian siap dikelola.'}
+              </p>
+            </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {isSuperAdmin && (
-            <Button variant="outline" onClick={() => onSelectModule('superadmin')}>
-              <Icon name="shield" size={14} />
-              Super Admin
-              {counts.pendingUsers > 0 && (
-                <span className="font-mono-num rounded bg-[var(--color-brand)] px-1.5 py-0.5 text-[10px] text-[var(--color-brand-ink)]">
-                  {counts.pendingUsers}
-                </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onOpenCommandPalette}
+                className="inline-flex items-center gap-2 rounded-xl border border-white/20 bg-white/10 px-3.5 py-2 text-xs font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
+              >
+                <Icon name="search" size={14} />
+                <span>Cari Cepat</span>
+                <kbd className="font-mono-num rounded border border-white/20 px-1.5 py-0.5 text-[10px]">
+                  ⌘K
+                </kbd>
+              </button>
+              {isSuperAdmin && (
+                <button
+                  type="button"
+                  onClick={() => onSelectModule('superadmin')}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-black/50 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-white/15"
+                >
+                  <Icon name="shield" size={14} />
+                  Super Admin
+                  {counts.pendingUsers > 0 && (
+                    <span className="font-mono-num rounded bg-white px-1.5 py-0.5 text-[10px] font-bold text-black">
+                      {counts.pendingUsers}
+                    </span>
+                  )}
+                </button>
               )}
-            </Button>
-          )}
-          <Button onClick={() => onSelectModule('administrasi')}>
-            Buka Administrasi
-            <Icon name="arrowUpRight" size={14} />
-          </Button>
-        </div>
-      </section>
+              <button
+                type="button"
+                onClick={() => onSelectModule('administrasi')}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-xs font-semibold text-black transition hover:bg-neutral-200"
+              >
+                Buka Administrasi
+                <Icon name="arrowUpRight" size={14} />
+              </button>
+            </div>
+          </div>
+        }
+      />
 
+      {/* 4-Column Hairline KPI Strip */}
       <section
         aria-label="Ringkasan statistik portal"
-        className="grid grid-cols-2 divide-y divide-[var(--color-line)] overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
+        className="grid grid-cols-2 divide-y divide-[var(--color-line)] overflow-hidden rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
       >
-        {kpis.map((kpi) => (
-          <button
+        {kpis.map((kpi, idx) => (
+          <motion.button
             key={kpi.label}
             type="button"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, delay: idx * 0.05 }}
             onClick={() => onSelectModule(kpi.target)}
-            className="p-4 text-left transition hover:bg-[var(--color-surface-muted)]/60"
+            className="group p-5 text-left transition hover:bg-[var(--color-surface-muted)]/60"
           >
-            <p className="text-xs font-medium text-[var(--color-ink-subtle)]">{kpi.label}</p>
-            <p className="font-mono-num mt-1.5 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-[var(--color-ink-subtle)]">{kpi.label}</p>
+              <Icon
+                name="arrowUpRight"
+                size={13}
+                className="text-[var(--color-ink-subtle)] opacity-0 transition group-hover:opacity-100"
+              />
+            </div>
+            <p className="font-mono-num mt-2 text-3xl font-bold tracking-tight text-[var(--color-ink)]">
               {kpi.value}
             </p>
-            <p className="mt-0.5 text-[11px] text-[var(--color-ink-muted)]">{kpi.sub}</p>
-          </button>
+            <p className="mt-1 text-[11px] text-[var(--color-ink-muted)]">{kpi.sub}</p>
+          </motion.button>
         ))}
       </section>
 
+      {/* 3-Column Bento Analytics + Nano Banana Sculpture & Document Export Row */}
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="vercel-card flex flex-col justify-between rounded-2xl p-5 lg:col-span-2">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+                Analitik Ruang Kerja
+              </p>
+              <h2 className="mt-0.5 text-base font-bold text-[var(--color-ink)]">
+                {chartView === 'kelas'
+                  ? 'Distribusi Peserta Didik per Kelas'
+                  : 'Rata-rata Nilai per Mata Pelajaran'}
+              </h2>
+            </div>
+
+            <div className="flex rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setChartView('kelas')}
+                className={`rounded-md px-3 py-1 font-medium transition ${
+                  chartView === 'kelas'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
+                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                Sebaran Kelas
+              </button>
+              <button
+                type="button"
+                onClick={() => setChartView('nilai')}
+                className={`rounded-md px-3 py-1 font-medium transition ${
+                  chartView === 'nilai'
+                    ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
+                    : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                }`}
+              >
+                Capaian Nilai
+              </button>
+            </div>
+          </div>
+
+          <div className="h-60 w-full">
+            <ResponsiveContainer width="100%" height="100%">
+              {chartView === 'kelas' ? (
+                <BarChart data={classChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" vertical={false} />
+                  <XAxis
+                    dataKey="kelas"
+                    tick={{ fontSize: 11, fill: 'var(--color-ink-subtle)' }}
+                    axisLine={{ stroke: 'var(--color-line)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    allowDecimals={false}
+                    tick={{ fontSize: 11, fill: 'var(--color-ink-subtle)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-line-strong)',
+                      borderRadius: '10px',
+                      fontSize: '12px',
+                      color: 'var(--color-ink)',
+                    }}
+                  />
+                  <Bar
+                    dataKey="aktif"
+                    name="Siswa Aktif"
+                    fill="var(--color-ink)"
+                    radius={[6, 6, 0, 0]}
+                    maxBarSize={42}
+                  />
+                </BarChart>
+              ) : (
+                <AreaChart data={gradeChartData} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="muriaMonoGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="var(--color-ink)" stopOpacity={0.28} />
+                      <stop offset="95%" stopColor="var(--color-ink)" stopOpacity={0.02} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" vertical={false} />
+                  <XAxis
+                    dataKey="mapel"
+                    tick={{ fontSize: 11, fill: 'var(--color-ink-subtle)' }}
+                    axisLine={{ stroke: 'var(--color-line)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={[0, 100]}
+                    tick={{ fontSize: 11, fill: 'var(--color-ink-subtle)' }}
+                    axisLine={false}
+                    tickLine={false}
+                  />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: 'var(--color-surface)',
+                      borderColor: 'var(--color-line-strong)',
+                      borderRadius: '10px',
+                      fontSize: '12px',
+                      color: 'var(--color-ink)',
+                    }}
+                  />
+                  <Area
+                    type="monotone"
+                    dataKey="rata"
+                    name="Rata-rata"
+                    stroke="var(--color-ink)"
+                    strokeWidth={2}
+                    fillOpacity={1}
+                    fill="url(#muriaMonoGrad)"
+                  />
+                </AreaChart>
+              )}
+            </ResponsiveContainer>
+          </div>
+        </div>
+
+        {/* Col 3: Nano Banana 3D Sculpture + Quick Excel/PDF Export Hub */}
+        <div className="vercel-card flex flex-col justify-between overflow-hidden rounded-2xl">
+          <NanoVisualStage
+            src="/visuals/sculpture-muria.jpg"
+            alt="Visual arsitektural dokumen pendidikan MuriaEdu"
+            className="h-36 rounded-none border-0 border-b border-[var(--color-line)]"
+          />
+          <div className="flex flex-1 flex-col justify-between p-5">
+            <div>
+              <p className="text-[11px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+                Pusat Dokumen Resmi
+              </p>
+              <h3 className="mt-0.5 text-sm font-bold text-[var(--color-ink)]">
+                Ekspor Cepat Excel &amp; PDF
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                Unduh laporan siap cetak lengkap kop satuan pendidikan dan blok tanda tangan.
+              </p>
+            </div>
+
+            <div className="mt-4 grid grid-cols-1 gap-2">
+              <Button variant="outline" size="sm" onClick={onExportStudentsExcel} className="justify-between">
+                <span className="flex items-center gap-2">
+                  <Icon name="download" size={14} />
+                  Data Siswa (.xlsx)
+                </span>
+                <span className="font-mono-num text-[10px] text-[var(--color-ink-subtle)]">Excel</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={onExportStudentsPdf} className="justify-between">
+                <span className="flex items-center gap-2">
+                  <Icon name="printer" size={14} />
+                  Daftar Induk Siswa (.pdf)
+                </span>
+                <span className="font-mono-num text-[10px] text-[var(--color-ink-subtle)]">PDF</span>
+              </Button>
+              <Button variant="outline" size="sm" onClick={onExportGradesExcel} className="justify-between">
+                <span className="flex items-center gap-2">
+                  <Icon name="clipboard" size={14} />
+                  Rekap Penilaian (.xlsx)
+                </span>
+                <span className="font-mono-num text-[10px] text-[var(--color-ink-subtle)]">Excel</span>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3-Column Bento Services Workspace */}
       <section>
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
-            Layanan MuriaEdu
-          </h2>
+        <div className="mb-3.5 flex items-center justify-between">
+          <div>
+            <h2 className="text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+              Layanan &amp; Modul MuriaEdu
+            </h2>
+          </div>
           <span className="font-mono-num text-xs text-[var(--color-ink-subtle)]">
-            {SERVICES.length} modul utama
+            {SERVICES.length} ruang kerja · tata letak 3 kolom
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <StaggerGrid className="grid grid-cols-1 gap-3.5 md:grid-cols-2 xl:grid-cols-3">
           {SERVICES.map((service) => (
-            <button
-              key={service.id}
-              id={`portal-card-${service.id}`}
-              type="button"
-              onClick={() => onSelectModule(service.id)}
-              className="group flex flex-col justify-between rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4 text-left transition hover:border-[var(--color-ink)]/40 hover:bg-[var(--color-surface-muted)]/35"
-            >
-              <div>
-                <div className="flex items-center justify-between">
-                  <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] text-[var(--color-ink)]">
-                    <Icon name={service.icon} size={16} />
+            <StaggerItem key={service.id}>
+              <motion.button
+                id={`portal-card-${service.id}`}
+                type="button"
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
+                onClick={() => onSelectModule(service.id)}
+                className="vercel-card group flex h-full w-full flex-col justify-between rounded-2xl p-5 text-left"
+              >
+                <div>
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] text-[var(--color-ink)] transition group-hover:bg-[var(--color-brand)] group-hover:text-[var(--color-brand-ink)]">
+                      <Icon name={service.icon} size={17} />
+                    </div>
+                    <Icon
+                      name="arrowUpRight"
+                      size={15}
+                      className="text-[var(--color-ink-subtle)] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-ink)]"
+                    />
                   </div>
-                  <Icon
-                    name="arrowUpRight"
-                    size={14}
-                    className="text-[var(--color-ink-subtle)] transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[var(--color-ink)]"
-                  />
+                  <p className="mt-4 text-[10px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+                    {service.category}
+                  </p>
+                  <h3 className="mt-0.5 text-sm font-bold text-[var(--color-ink)]">
+                    {service.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                    {service.subtitle}
+                  </p>
                 </div>
-                <p className="mt-3 text-[10px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
-                  {service.category}
-                </p>
-                <h3 className="mt-0.5 text-sm font-semibold text-[var(--color-ink)]">
-                  {service.title}
-                </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  {service.subtitle}
-                </p>
-              </div>
-            </button>
+              </motion.button>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       </section>
     </div>
   )

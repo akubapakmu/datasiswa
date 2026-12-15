@@ -1,4 +1,4 @@
-import { Calendar, ChevronLeft, ChevronRight, Plus, Trash2 } from 'lucide-react'
+import { Calendar, ChevronLeft, ChevronRight, Download, Plus, Printer, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { loadKalenderPendidikan } from '../../services/kudusData'
 import type {
@@ -6,13 +6,20 @@ import type {
   KaldikJenis,
   KalenderPendidikanDataset,
 } from '../../types/kudus'
-import type { CustomKaldikEvent, CustomKaldikEventInput } from '../../types/muria'
+import type {
+  CustomKaldikEvent,
+  CustomKaldikEventInput,
+  UserProfile,
+} from '../../types/muria'
+import { exportKaldikExcel, exportKaldikPdf } from '../../utils/exportDocuments'
 import { formatIndonesianDate } from '../../utils/format'
 
 interface KalenderModuleProps {
+  profile?: UserProfile
   customEvents: CustomKaldikEvent[]
   onCreateEvent: (input: CustomKaldikEventInput) => Promise<void>
   onDeleteEvent: (id: string) => Promise<void>
+  onNotify?: (text: string, tone?: 'success' | 'error') => void
 }
 
 const MONTH_NAMES = [
@@ -39,9 +46,11 @@ const JENIS_META: Record<KaldikJenis, { label: string; symbol: string }> = {
 }
 
 export function KalenderModule({
+  profile,
   customEvents,
   onCreateEvent,
   onDeleteEvent,
+  onNotify,
 }: KalenderModuleProps) {
   const [dataset, setDataset] = useState<KalenderPendidikanDataset | null>(null)
   const [selectedYear, setSelectedYear] = useState('2026/2027')
@@ -135,6 +144,16 @@ export function KalenderModule({
     }
   }
 
+  function buildExportRows() {
+    return combinedAgenda.map((ev) => ({
+      awal: ev.awal,
+      akhir: ev.akhir,
+      judul: ev.judul,
+      sumber: ev.isCustom ? 'Agenda Sekolah' : JENIS_META[ev.jenis].label,
+      catatan: ev.catatan,
+    }))
+  }
+
   return (
     <div className="space-y-6 animate-fade-in">
       <div className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-4 sm:flex-row sm:items-end sm:justify-between">
@@ -144,7 +163,7 @@ export function KalenderModule({
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
             Hari libur nasional SKB 3 Menteri, agenda semester, dan kegiatan sekolah
-            tersimpan otomatis di portal.
+            lengkap ekspor Excel dan PDF.
           </p>
         </div>
 
@@ -175,11 +194,34 @@ export function KalenderModule({
               </option>
             ))}
           </select>
+
+          <button
+            type="button"
+            onClick={() => {
+              exportKaldikExcel(buildExportRows(), profile)
+              onNotify?.('File Excel Kalender Pendidikan berhasil diunduh.')
+            }}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Excel
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              exportKaldikPdf(buildExportRows(), profile)
+              onNotify?.('Dokumen PDF Kalender Pendidikan berhasil diunduh.')
+            }}
+            className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold"
+          >
+            <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+            PDF
+          </button>
         </div>
       </div>
 
       {activeTa && (
-        <section className="grid grid-cols-1 divide-y divide-[var(--color-line)] rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+        <section className="grid grid-cols-1 divide-y divide-[var(--color-line)] rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           <div className="p-4">
             <p className="text-[11px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
               Semester 1 (Gasal)
@@ -202,6 +244,17 @@ export function KalenderModule({
             </p>
             <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
               Target {activeTa.semester_2.minggu_efektif} minggu efektif
+            </p>
+          </div>
+          <div className="p-4">
+            <p className="text-[11px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+              Total Agenda Terjadwal
+            </p>
+            <p className="font-mono-num mt-1 text-xl font-bold text-[var(--color-ink)]">
+              {combinedAgenda.length}
+            </p>
+            <p className="mt-0.5 text-xs text-[var(--color-ink-muted)]">
+              {customEvents.length} agenda khusus sekolah
             </p>
           </div>
         </section>

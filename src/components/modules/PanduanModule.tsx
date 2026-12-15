@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Icon } from '../ui/Icon'
+import { Icon, type IconName } from '../ui/Icon'
+import { NanoVisualStage, StaggerGrid, StaggerItem } from '../ui/MotionPrimitives'
 import { Button, Card, CardContent, Input } from '../ui/primitives'
 
 interface PanduanModuleProps {
@@ -7,48 +8,84 @@ interface PanduanModuleProps {
   standalone?: boolean
 }
 
-const GUIDE_CHAPTERS = [
+const GUIDE_CHAPTERS: Array<{
+  id: string
+  step: string
+  icon: IconName
+  title: string
+  content: string
+}> = [
   {
     id: 'daftar',
-    title: 'A. Pendaftaran Umum & Persetujuan Super Admin',
+    step: '01',
+    icon: 'shield',
+    title: 'Pendaftaran Umum & Persetujuan Super Admin',
     content:
-      'Guru, Kepala Sekolah, dan Pengawas di Kabupaten Kudus dapat mendaftar melalui tab Pendaftaran Umum dengan memilih sekolah (NPSN), kecamatan, desa/kelurahan, dan kode pos. Akun baru otomatis masuk ke daftar Antrean Persetujuan dan langsung aktif begitu disetujui oleh Super Admin MuriaEdu.',
+      'Guru, Kepala Sekolah, dan Pengawas di Kabupaten Kudus dapat mendaftar melalui tab Pendaftaran Umum dengan memilih sekolah (NPSN), kecamatan, desa/kelurahan, dan kode pos. Akun baru otomatis masuk ke antrean persetujuan dan aktif segera setelah diverifikasi Super Admin MuriaEdu.',
   },
   {
     id: 'profil',
-    title: 'B. Melengkapi Profil Sekolah & Kunci AI',
+    step: '02',
+    icon: 'settings',
+    title: 'Profil Sekolah & Kode Akses Asisten AI',
     content:
-      'Buka menu Pengaturan untuk melengkapi nama, NIP/NUPTK, data sekolah, kelas ampuan, mata pelajaran, tema Terang/Gelap, serta kunci Google Gemini opsional guna mengaktifkan asisten penyusun otomatis pada Generator RPM dan Bank Soal.',
+      'Buka menu Pengaturan untuk melengkapi nama, NIP/NUPTK, data sekolah Kudus, kelas ampuan, mata pelajaran, mode Terang/Gelap, serta Kode Akses Asisten AI opsional guna mengaktifkan penyusun otomatis pada Generator RPM dan Bank Soal.',
   },
   {
     id: 'administrasi',
-    title: 'C. Administrasi Kelas Lengkap (17 Buku)',
+    step: '03',
+    icon: 'folder',
+    title: 'Administrasi Kelas Lengkap (17 Buku)',
     content:
-      'Menu Administrasi Kelas mengelompokkan seluruh administrasi guru dalam 4 bagian: Persiapan (Data Siswa, Jadwal Pelajaran), Harian (Absensi & Rekap Presensi, Jurnal Mengajar, Refleksi, Piket, Keuangan/Tabungan), Perkembangan (Anekdot, Bimbingan BK, Prestasi, Asesmen Awal, Mutasi, Kenaikan & Kelulusan), serta Buku Kelas (Buku Tamu, Humas, Notulen Rapat, Inventaris).',
+      'Seluruh 17 administrasi kelas tertata dalam 4 kelompok: Persiapan (Data Siswa, Jadwal), Harian (Absensi, Jurnal, Refleksi, Piket, Keuangan), Perkembangan (Anekdot, BK, Prestasi, Asesmen Awal, Mutasi, Kenaikan), serta Buku Kelas (Tamu, Humas, Notulen, Inventaris).',
   },
   {
     id: 'kurikulum',
-    title: 'D. Kurikulum CP / TP / ATP, Prota, Promes & Kaldik',
+    step: '04',
+    icon: 'layers',
+    title: 'Kurikulum CP / TP / ATP, Prota & Kaldik',
     content:
-      'Telusuri 581 topik CP, TP, ATP, Fokus Materi, Struktur Alokasi JP, Prota/Promes, dan Kalender Pendidikan resmi. Klik tombol Pakai ke RPM atau Buat Soal untuk langsung memindahkan CP & TP terpilih ke Generator RPM atau Bank Soal.',
+      'Telusuri 581 topik CP, TP, ATP, Fokus Materi, Struktur Alokasi JP, Prota/Promes, dan Kalender Pendidikan resmi. Klik Pakai ke RPM atau Buat Soal untuk langsung memindahkan CP & TP terpilih ke Generator RPM atau Bank Soal.',
   },
   {
     id: 'rpm-soal',
-    title: 'E. Generator RPM & Bank Soal',
+    step: '05',
+    icon: 'sparkles',
+    title: 'Generator RPM & Bank Soal',
     content:
-      'Susun Modul Ajar (RPM) secara terstruktur atau berbantuan AI, simpan arsipnya, dan cetak langsung. Pada Bank Soal, kelola soal Pilihan Ganda dan Uraian beserta kunci jawaban serta pembahasan, lalu sembunyikan kunci sebelum mencetak lembar soal siswa.',
+      'Susun Modul Ajar (RPM) secara terstruktur atau berbantuan Asisten AI, simpan arsipnya, dan unduh sebagai PDF resmi. Pada Bank Soal, kelola soal Pilihan Ganda dan Uraian beserta kunci jawaban, lalu sembunyikan kunci sebelum mengunduh lembar soal siswa.',
   },
   {
     id: 'penilaian',
-    title: 'F. Penilaian (Formatif, Sumatif, Remedial, Konversi & e-Rapor)',
+    step: '06',
+    icon: 'clipboard',
+    title: 'Penilaian Formatif, Sumatif & e-Rapor',
     content:
-      'Catat nilai Formatif per Target Pembelajaran (TP1–TP8) dengan KKTP otomatis yang mengelompokkan siswa ke daftar Remedial dan Pengayaan. Gunakan tab Sumatif dan Nilai Rapor untuk menghitung nilai akhir, predikat, deskripsi capaian otomatis, dan ekspor CSV e-Rapor.',
+      'Catat nilai Formatif per Target Pembelajaran (TP1–TP8) dengan KKTP otomatis yang mengelompokkan siswa ke daftar Remedial dan Pengayaan. Gunakan tab Sumatif dan Nilai Rapor untuk menghitung nilai akhir, predikat, deskripsi capaian otomatis, dan unduh Excel atau PDF.',
   },
   {
-    id: 'aplikasi',
-    title: 'G. Memasang MuriaEdu sebagai Aplikasi',
+    id: 'pintasan',
+    step: '07',
+    icon: 'search',
+    title: 'Pencarian Cepat (⌘K) & Ekspor Excel/PDF',
     content:
-      'MuriaEdu dapat dipasang langsung ke layar utama HP maupun laptop. Klik tombol Pasang Aplikasi di bilah atas atau pilih menu Tambah ke Layar Utama (Add to Home Screen) pada browser Anda agar portal terbuka cepat dalam mode aplikasi penuh.',
+      'Tekan Ctrl+K atau ⌘K kapan saja untuk melompat cepat ke seluruh 11 modul dan 17 buku kelas. Seluruh data siswa, presensi, jurnal, buku administrasi, nilai, modul ajar, dan soal mendukung ekspor langsung ke format Excel (.xlsx) maupun dokumen PDF resmi.',
+  },
+  {
+    id: 'akses-cepat',
+    step: '08',
+    icon: 'home',
+    title: 'Akses Layar Penuh di HP & Komputer',
+    content:
+      'MuriaEdu dapat ditambahkan ke layar utama HP maupun bilah pintasan komputer melalui menu Tambah ke Layar Utama pada peramban Anda, sehingga portal terbuka lebih cepat dengan tampilan layar penuh yang nyaman.',
+  },
+  {
+    id: 'superadmin',
+    step: '09',
+    icon: 'users',
+    title: 'Pengelolaan Super Admin & Verifikasi',
+    content:
+      'Super Admin dapat meninjau antrean pendaftaran umum, memverifikasi sekolah NPSN Kabupaten Kudus, menetapkan peran pengguna (Guru Kelas, Guru Mapel, Kepala Sekolah, Pengawas), dan memantau seluruh akun aktif secara real-time.',
   },
 ]
 
@@ -69,58 +106,82 @@ export function PanduanModule({ onBack, standalone = false }: PanduanModuleProps
       className={
         standalone
           ? 'min-h-screen bg-[var(--color-canvas)] px-4 py-8 text-[var(--color-ink)] sm:px-6'
-          : 'animate-fade-in'
+          : ''
       }
     >
-      <div className="mx-auto max-w-4xl space-y-5">
-        <div className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
-              <Icon name="book" size={14} />
-              Panduan Pengguna MuriaEdu
-            </p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-              Tutorial Penggunaan Portal MuriaEdu
-            </h1>
-          </div>
+      <div className="mx-auto max-w-6xl space-y-6">
+        <NanoVisualStage
+          src="/visuals/banner-muria.jpg"
+          alt="Banner Panduan MuriaEdu"
+          className="min-h-[140px]"
+          imgClassName="absolute inset-0 opacity-55"
+          overlay={
+            <div className="relative z-10 flex flex-col justify-between gap-4 bg-gradient-to-r from-black/85 via-black/65 to-black/35 p-6 text-white sm:flex-row sm:items-end">
+              <div>
+                <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wider text-neutral-300 uppercase">
+                  <Icon name="book" size={14} />
+                  Panduan Pengguna MuriaEdu
+                </p>
+                <h1 className="mt-1.5 text-2xl font-bold tracking-tight text-white">
+                  Tutorial Penggunaan Portal MuriaEdu
+                </h1>
+              </div>
 
-          {onBack && (
-            <Button variant="outline" onClick={onBack}>
-              <Icon name="arrowLeft" size={14} />
-              Kembali
-            </Button>
-          )}
-        </div>
+              {onBack && (
+                <Button
+                  variant="outline"
+                  onClick={onBack}
+                  className="border-white/25 bg-white/10 text-white hover:bg-white/20"
+                >
+                  <Icon name="arrowLeft" size={14} />
+                  Kembali
+                </Button>
+              )}
+            </div>
+          }
+        />
 
         <div className="relative">
           <Icon
             name="search"
             size={15}
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[var(--color-ink-subtle)]"
+            className="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-[var(--color-ink-subtle)]"
           />
           <Input
             type="search"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Cari topik panduan (misal: Absensi, Keuangan, Kenaikan, Formatif, RPM)..."
-            className="pl-9"
+            placeholder="Cari topik panduan (misal: Absensi, Excel, PDF, Keuangan, Formatif, RPM)..."
+            className="pl-10"
           />
         </div>
 
-        <div className="space-y-3">
+        <StaggerGrid className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {filtered.map((chapter) => (
-            <Card key={chapter.id}>
-              <CardContent>
-                <h2 className="text-sm font-bold text-[var(--color-ink)]">
-                  {chapter.title}
-                </h2>
-                <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  {chapter.content}
-                </p>
-              </CardContent>
-            </Card>
+            <StaggerItem key={chapter.id}>
+              <Card className="vercel-card h-full">
+                <CardContent className="flex h-full flex-col justify-between p-5">
+                  <div>
+                    <div className="flex items-center justify-between">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] text-[var(--color-ink)]">
+                        <Icon name={chapter.icon} size={15} />
+                      </div>
+                      <span className="font-mono-num text-[11px] font-semibold text-[var(--color-ink-subtle)]">
+                        {chapter.step}
+                      </span>
+                    </div>
+                    <h2 className="mt-3.5 text-sm font-bold text-[var(--color-ink)]">
+                      {chapter.title}
+                    </h2>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                      {chapter.content}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </StaggerItem>
           ))}
-        </div>
+        </StaggerGrid>
       </div>
     </div>
   )

@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { Download, Eye, EyeOff, Printer, Sparkles, Trash2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { generateQuestionWithGemini } from '../../services/gemini'
 import {
@@ -8,9 +8,12 @@ import {
   type QuestionInput,
   type QuestionItem,
   type QuestionType,
+  type UserProfile,
 } from '../../types/muria'
+import { exportBankSoalPdf } from '../../utils/exportDocuments'
 
 interface BankSoalModuleProps {
+  profile?: UserProfile
   questions: QuestionItem[]
   geminiApiKey: string
   initialSeed?: { mapel: string; kelas: string; topik: string } | null
@@ -34,6 +37,7 @@ const EMPTY_QUESTION: QuestionInput = {
 }
 
 export function BankSoalModule({
+  profile,
   questions,
   geminiApiKey,
   initialSeed,
@@ -54,13 +58,13 @@ export function BankSoalModule({
   async function handleGenerateAi() {
     if (!geminiApiKey.trim()) {
       onNotify(
-        'Masukkan Google Gemini API Key di menu Pengaturan untuk membuat soal otomatis.',
+        'Masukkan Kode Akses Asisten AI di menu Pengaturan untuk membuat soal otomatis.',
         'error',
       )
       return
     }
     if (!form.mapel.trim() || !aiTopic.trim()) {
-      onNotify('Isi Mata Pelajaran dan Topik Soal AI terlebih dahulu.', 'error')
+      onNotify('Isi Mata Pelajaran dan Topik Soal terlebih dahulu.', 'error')
       return
     }
     setGenerating(true)
@@ -73,10 +77,10 @@ export function BankSoalModule({
         topik: aiTopic,
       })
       setForm((prev) => ({ ...prev, ...draft }))
-      onNotify('Butir soal berhasil dibuat oleh Gemini AI.')
+      onNotify('Butir soal berhasil disusun oleh Asisten AI.')
     } catch (error) {
       onNotify(
-        error instanceof Error ? error.message : 'Gagal membuat soal dengan Gemini AI.',
+        error instanceof Error ? error.message : 'Gagal membuat soal dengan Asisten AI.',
         'error',
       )
     } finally {
@@ -104,11 +108,11 @@ export function BankSoalModule({
             Bank Soal
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Kelola koleksi soal Pilihan Ganda dan Uraian beserta kunci jawaban siap cetak.
+            Kelola koleksi soal Pilihan Ganda dan Uraian beserta kunci jawaban lengkap ekspor PDF.
           </p>
         </div>
 
-        <div className="no-print flex items-center gap-2">
+        <div className="no-print flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={() => setShowAnswers((prev) => !prev)}
@@ -124,11 +128,27 @@ export function BankSoalModule({
           <button
             type="button"
             disabled={questions.length === 0}
+            onClick={() => {
+              exportBankSoalPdf(questions, showAnswers, profile)
+              onNotify(
+                showAnswers
+                  ? 'PDF Bank Soal & Kunci Jawaban berhasil diunduh.'
+                  : 'PDF Lembar Soal Siswa berhasil diunduh.',
+              )
+            }}
+            className="btn-primary inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold disabled:opacity-50"
+          >
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+            Unduh PDF
+          </button>
+          <button
+            type="button"
+            disabled={questions.length === 0}
             onClick={() => window.print()}
             className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-2 text-xs font-semibold text-[var(--color-ink)] disabled:opacity-50"
           >
             <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-            Cetak Soal
+            Cetak
           </button>
         </div>
       </div>

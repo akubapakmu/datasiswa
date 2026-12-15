@@ -3,7 +3,7 @@ interface MuriaLogoProps {
   subtitle?: string
 }
 
-export function MuriaLogo({ size = 'sm', subtitle = 'Console Pendidikan' }: MuriaLogoProps) {
+export function MuriaLogo({ size = 'sm', subtitle = 'Portal Pendidikan' }: MuriaLogoProps) {
   if (size === 'lg') {
     return (
       <div className="flex flex-col items-center">

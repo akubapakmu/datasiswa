@@ -1,4 +1,4 @@
-import { Clock, LogOut, ShieldCheck, XCircle } from 'lucide-react'
+import { motion } from 'framer-motion'
 import { useState, type FormEvent } from 'react'
 import {
   PUBLIC_REGISTRATION_ROLES,
@@ -9,6 +9,8 @@ import {
 } from '../types/muria'
 import { KudusSchoolPicker, type KudusSelection } from './KudusSchoolPicker'
 import { MuriaLogo } from './MuriaLogo'
+import { Icon } from './ui/Icon'
+import { NanoVisualStage } from './ui/MotionPrimitives'
 
 interface PendingApprovalScreenProps {
   email: string
@@ -38,7 +40,6 @@ export function PendingApprovalScreen({
   )
   const [claiming, setClaiming] = useState(false)
 
-  // Form state when signed in (e.g., via Google) without a submitted user profile yet
   const [nama, setNama] = useState(displayName || '')
   const [nip, setNip] = useState('')
   const [role, setRole] = useState<PublicRegistrationRole>('Guru Kelas')
@@ -94,46 +95,57 @@ export function PendingApprovalScreen({
     }
   }
 
-  const canClaimBootstrap = bootstrapReady && bootstrap === null
+  const canClaimInitialAdmin = bootstrapReady && bootstrap === null
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--color-canvas)] px-4 py-10 text-[var(--color-ink)]">
-      <div className="animate-fade-in w-full max-w-xl space-y-4">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="w-full max-w-xl space-y-4"
+      >
         <div className="flex items-center justify-between">
           <MuriaLogo size="sm" />
           <button
             id="pending-signout-btn"
             type="button"
             onClick={() => void onSignOut()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
           >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+            <Icon name="logout" size={14} />
             Keluar
           </button>
         </div>
 
-        {canClaimBootstrap && (
-          <section className="rounded-xl border-2 border-[var(--color-ink)] bg-[var(--color-surface)] p-6 shadow-xs">
+        <NanoVisualStage
+          src="/visuals/banner-muria.jpg"
+          alt="Siluet Gunung Muria"
+          className="h-24 w-full"
+        />
+
+        {canClaimInitialAdmin && (
+          <section className="rounded-2xl border-2 border-[var(--color-ink)] bg-[var(--color-surface)] p-6 shadow-xs">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--color-brand)] text-[var(--color-brand-ink)]">
-                <ShieldCheck className="h-4 w-4" aria-hidden="true" />
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--color-brand)] text-[var(--color-brand-ink)]">
+                <Icon name="shield" size={16} />
               </div>
               <div className="flex-1">
                 <span className="font-mono-num text-[11px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
-                  Setup Pertama Kali
+                  Aktivasi Admin Utama
                 </span>
                 <h1 className="mt-0.5 text-base font-bold text-[var(--color-ink)]">
                   Aktifkan Akun Anda sebagai Super Admin Utama
                 </h1>
                 <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)]">
-                  Belum ada Super Admin terdaftar pada database MuriaEdu ini. Klaim akses
+                  Belum ada Super Admin terdaftar di portal MuriaEdu ini. Aktifkan akses
                   Super Admin untuk akun <strong className="text-[var(--color-ink)]">{email}</strong>.
-                  Setelah diklaim, semua pendaftar baru wajib menunggu persetujuan Anda.
+                  Setelah aktif, seluruh pendaftar baru wajib menunggu persetujuan Anda.
                 </p>
 
                 <div className="mt-4 flex flex-col gap-2.5 sm:flex-row">
                   <input
-                    id="bootstrap-admin-name"
+                    id="initial-admin-name"
                     type="text"
                     value={adminName}
                     onChange={(e) => setAdminName(e.target.value)}
@@ -145,7 +157,7 @@ export function PendingApprovalScreen({
                     type="button"
                     disabled={claiming}
                     onClick={() => void handleClaim()}
-                    className="btn-primary rounded-lg px-4 py-2 text-xs font-semibold transition disabled:opacity-50"
+                    className="btn-primary rounded-xl px-4 py-2 text-xs font-semibold disabled:opacity-50"
                   >
                     {claiming ? 'Mengaktifkan...' : 'Aktifkan Super Admin'}
                   </button>
@@ -156,7 +168,7 @@ export function PendingApprovalScreen({
         )}
 
         {!profileExists ? (
-          <section className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs">
+          <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs">
             <h2 className="text-base font-bold text-[var(--color-ink)]">
               Lengkapi Pendaftaran Akun Sekolah (Kab. Kudus)
             </h2>
@@ -225,21 +237,20 @@ export function PendingApprovalScreen({
               <button
                 type="submit"
                 disabled={submitting}
-                className="btn-primary w-full rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50"
+                className="btn-primary w-full rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50"
               >
                 {submitting ? 'Mengirim Pengajuan...' : 'Kirim Pengajuan Pendaftaran'}
               </button>
             </form>
           </section>
         ) : (
-          <section className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs">
+          <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs">
             <div className="flex items-start gap-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-[var(--color-line)] bg-[var(--color-surface-muted)] text-[var(--color-ink)]">
-                {profile?.approvalStatus === 'rejected' ? (
-                  <XCircle className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Clock className="h-4 w-4" aria-hidden="true" />
-                )}
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--color-line)] bg-[var(--color-surface-muted)] text-[var(--color-ink)]">
+                <Icon
+                  name={profile?.approvalStatus === 'rejected' ? 'close' : 'clock'}
+                  size={16}
+                />
               </div>
               <div className="flex-1">
                 <span className="inline-flex items-center rounded-md border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-semibold uppercase">
@@ -262,7 +273,7 @@ export function PendingApprovalScreen({
             </div>
 
             {profile && (
-              <dl className="mt-5 grid grid-cols-1 gap-3 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-4 text-xs sm:grid-cols-2">
+              <dl className="mt-5 grid grid-cols-1 gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-4 text-xs sm:grid-cols-2">
                 <div>
                   <dt className="text-[var(--color-ink-subtle)]">Nama / Email</dt>
                   <dd className="mt-0.5 font-semibold text-[var(--color-ink)]">
@@ -298,7 +309,7 @@ export function PendingApprovalScreen({
             )}
           </section>
         )}
-      </div>
+      </motion.div>
     </main>
   )
 }

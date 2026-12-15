@@ -4,7 +4,12 @@ import type {
   ClassBookEntryInput,
   StoredBookType,
 } from '../../types/books'
+import type { UserProfile } from '../../types/muria'
 import type { Student, StudentStatus } from '../../types/student'
+import {
+  exportClassBooksExcel,
+  exportClassBooksPdf,
+} from '../../utils/exportDocuments'
 import { formatIndonesianDate } from '../../utils/format'
 import { Icon } from '../ui/Icon'
 import {
@@ -247,6 +252,7 @@ function formatRupiah(amount: number): string {
 }
 
 interface ClassroomBooksPanelProps {
+  profile?: UserProfile
   bookType: StoredBookType
   students: Student[]
   entries: ClassBookEntry[]
@@ -258,15 +264,18 @@ interface ClassroomBooksPanelProps {
     nextStatus: StudentStatus,
     logEntry: ClassBookEntryInput,
   ) => Promise<void>
+  onNotify?: (text: string, tone?: 'success' | 'error') => void
 }
 
 export function ClassroomBooksPanel({
+  profile,
   bookType,
   students,
   entries,
   onCreateEntry,
   onDeleteEntry,
   onPromoteStudent,
+  onNotify,
 }: ClassroomBooksPanelProps) {
   const [search, setSearch] = useState('')
   const [saving, setSaving] = useState(false)
@@ -522,14 +531,33 @@ export function ClassroomBooksPanel({
         <Card className="lg:col-span-7">
           <CardHeader className="flex-row items-center justify-between">
             <CardTitle>Riwayat Kenaikan &amp; Kelulusan ({bookEntries.length})</CardTitle>
-            <div className="no-print flex items-center gap-1.5">
-              <Button variant="outline" size="sm" onClick={exportBookCsv} disabled={bookEntries.length === 0}>
+            <div className="no-print flex flex-wrap items-center gap-1.5">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  exportClassBooksExcel(bookEntries, 'Kenaikan & Kelulusan', profile)
+                  onNotify?.('File Excel Kenaikan & Kelulusan berhasil diunduh.')
+                }}
+                disabled={bookEntries.length === 0}
+              >
                 <Icon name="download" size={14} />
-                CSV
+                Excel
               </Button>
-              <Button variant="outline" size="sm" onClick={() => window.print()} disabled={bookEntries.length === 0}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  exportClassBooksPdf(bookEntries, 'Kenaikan & Kelulusan', profile)
+                  onNotify?.('Dokumen PDF Kenaikan & Kelulusan berhasil diunduh.')
+                }}
+                disabled={bookEntries.length === 0}
+              >
                 <Icon name="printer" size={14} />
-                Cetak
+                PDF
+              </Button>
+              <Button variant="outline" size="sm" onClick={exportBookCsv} disabled={bookEntries.length === 0}>
+                CSV
               </Button>
             </div>
           </CardHeader>
@@ -821,20 +849,34 @@ export function ClassroomBooksPanel({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={exportBookCsv}
+                onClick={() => {
+                  exportClassBooksExcel(bookEntries, schema.title, profile)
+                  onNotify?.(`File Excel ${schema.title} (.xlsx) berhasil diunduh.`)
+                }}
                 disabled={bookEntries.length === 0}
               >
                 <Icon name="download" size={13} />
-                CSV
+                Excel
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => window.print()}
+                onClick={() => {
+                  exportClassBooksPdf(bookEntries, schema.title, profile)
+                  onNotify?.(`Dokumen PDF ${schema.title} berhasil diunduh.`)
+                }}
                 disabled={bookEntries.length === 0}
               >
                 <Icon name="printer" size={13} />
-                Cetak
+                PDF
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={exportBookCsv}
+                disabled={bookEntries.length === 0}
+              >
+                CSV
               </Button>
             </div>
           </CardHeader>

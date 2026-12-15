@@ -1,8 +1,18 @@
 import { useMemo, useState, type FormEvent } from 'react'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import { computeFinalGrade } from '../../services/muriaStore'
 import type { FormativeGradeInput, FormativeGradeRecord } from '../../types/books'
-import type { GradeInput, GradeRecord } from '../../types/muria'
+import type { GradeInput, GradeRecord, UserProfile } from '../../types/muria'
 import type { Student } from '../../types/student'
+import { exportGradesExcel, exportGradesPdf } from '../../utils/exportDocuments'
 import { Icon } from '../ui/Icon'
 import {
   Badge,
@@ -18,6 +28,7 @@ import {
 type PenilaianTab = 'formatif' | 'sumatif' | 'remedial' | 'konversi' | 'rapor'
 
 interface PenilaianModuleProps {
+  profile?: UserProfile
   students: Student[]
   grades: GradeRecord[]
   formativeGrades: FormativeGradeRecord[]
@@ -25,6 +36,7 @@ interface PenilaianModuleProps {
   onDeleteGrade: (id: string) => Promise<void>
   onSaveFormative: (input: FormativeGradeInput) => Promise<void>
   onDeleteFormative: (id: string) => Promise<void>
+  onNotify?: (text: string, tone?: 'success' | 'error') => void
 }
 
 const TARGET_CODES = ['TP1', 'TP2', 'TP3', 'TP4', 'TP5', 'TP6', 'TP7', 'TP8']
@@ -43,6 +55,7 @@ function buildRaporDescription(mapel: string, predikat: string): string {
 }
 
 export function PenilaianModule({
+  profile,
   students,
   grades,
   formativeGrades,
@@ -50,6 +63,7 @@ export function PenilaianModule({
   onDeleteGrade,
   onSaveFormative,
   onDeleteFormative,
+  onNotify,
 }: PenilaianModuleProps) {
   const [tab, setTab] = useState<PenilaianTab>('formatif')
 
@@ -825,72 +839,145 @@ export function PenilaianModule({
       )}
 
       {tab === 'rapor' && (
-        <Card>
-          <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <CardTitle>Rekap Nilai Rapor &amp; Deskripsi e-Rapor</CardTitle>
-              <p className="text-xs text-[var(--color-ink-muted)]">
-                Deskripsi capaian kompetensi disusun otomatis siap salin ke e-Rapor.
-              </p>
-            </div>
-            <div className="no-print flex items-center gap-2">
-              <Button variant="outline" onClick={exportRaporCsv} disabled={grades.length === 0}>
-                <Icon name="download" size={14} />
-                Ekspor CSV e-Rapor
-              </Button>
-              <Button variant="outline" onClick={() => window.print()} disabled={grades.length === 0}>
-                <Icon name="printer" size={14} />
-                Cetak Rapor
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="p-0">
-            {grades.length === 0 ? (
-              <p className="py-12 text-center text-xs text-[var(--color-ink-muted)]">
-                Isi nilai pada tab Sumatif terlebih dahulu untuk menampilkan rekap rapor.
-              </p>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full border-collapse text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[var(--color-line)] bg-[var(--color-canvas)] font-semibold text-[var(--color-ink-subtle)] uppercase">
-                      <th className="px-4 py-3">Siswa</th>
-                      <th className="px-4 py-3">Mapel &amp; Sem</th>
-                      <th className="px-4 py-3 text-center">Nilai</th>
-                      <th className="px-4 py-3">Deskripsi Capaian (e-Rapor)</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--color-line)]">
-                    {grades.map((g) => (
-                      <tr key={g.id}>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <div className="font-semibold text-[var(--color-ink)]">
-                            {g.namaSiswa}
-                          </div>
-                          <div className="font-mono-num text-[11px] text-[var(--color-ink-subtle)]">
-                            {g.nis} · {g.kelas}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3">
-                          <div className="font-medium">{g.mapel}</div>
-                          <div className="text-[11px] text-[var(--color-ink-subtle)]">
-                            Sem. {g.semester}
-                          </div>
-                        </td>
-                        <td className="font-mono-num whitespace-nowrap px-4 py-3 text-center font-bold">
-                          {g.nilaiAkhir} ({g.predikat})
-                        </td>
-                        <td className="px-4 py-3 text-[var(--color-ink-muted)]">
-                          {buildRaporDescription(g.mapel, g.predikat)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+        <div className="space-y-4">
+          {grades.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle>Distribusi Predikat Rapor</CardTitle>
+              </CardHeader>
+              <CardContent className="h-48">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart
+                    data={['A', 'B', 'C', 'D'].map((p) => ({
+                      predikat: `Predikat ${p}`,
+                      jumlah: grades.filter((g) => g.predikat === p).length,
+                    }))}
+                    margin={{ top: 8, right: 8, left: -20, bottom: 0 }}
+                  >
+                    <CartesianGrid strokeDasharray="3 3" stroke="var(--color-line)" vertical={false} />
+                    <XAxis
+                      dataKey="predikat"
+                      tick={{ fontSize: 11, fill: 'var(--color-ink-subtle)' }}
+                      axisLine={{ stroke: 'var(--color-line)' }}
+                      tickLine={false}
+                    />
+                    <YAxis
+                      allowDecimals={false}
+                      tick={{ fontSize: 11, fill: 'var(--color-ink-subtle)' }}
+                      axisLine={false}
+                      tickLine={false}
+                    />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: 'var(--color-surface)',
+                        borderColor: 'var(--color-line-strong)',
+                        borderRadius: '10px',
+                        fontSize: '12px',
+                        color: 'var(--color-ink)',
+                      }}
+                    />
+                    <Bar
+                      dataKey="jumlah"
+                      name="Jumlah Nilai"
+                      fill="var(--color-ink)"
+                      radius={[6, 6, 0, 0]}
+                      maxBarSize={48}
+                    />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader className="gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <CardTitle>Rekap Nilai Rapor &amp; Deskripsi e-Rapor</CardTitle>
+                <p className="text-xs text-[var(--color-ink-muted)]">
+                  Deskripsi capaian kompetensi disusun otomatis siap salin ke e-Rapor,
+                  unduh Excel (.xlsx), atau cetak PDF resmi.
+                </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <div className="no-print flex flex-wrap items-center gap-2">
+                <Button
+                  onClick={() => {
+                    exportGradesExcel(grades, formativeGrades, profile)
+                    onNotify?.('File Excel Rekap Penilaian (.xlsx) berhasil diunduh.')
+                  }}
+                  disabled={grades.length === 0 && formativeGrades.length === 0}
+                >
+                  <Icon name="download" size={14} />
+                  Excel (.xlsx)
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    exportGradesPdf(grades, profile)
+                    onNotify?.('Dokumen PDF Leger Nilai berhasil diunduh.')
+                  }}
+                  disabled={grades.length === 0}
+                >
+                  <Icon name="printer" size={14} />
+                  PDF Leger
+                </Button>
+                <Button variant="outline" onClick={exportRaporCsv} disabled={grades.length === 0}>
+                  <Icon name="file" size={14} />
+                  CSV e-Rapor
+                </Button>
+                <Button variant="outline" onClick={() => window.print()} disabled={grades.length === 0}>
+                  <Icon name="printer" size={14} />
+                  Cetak
+                </Button>
+              </div>
+            </CardHeader>
+            <CardContent className="p-0">
+              {grades.length === 0 ? (
+                <p className="py-12 text-center text-xs text-[var(--color-ink-muted)]">
+                  Isi nilai pada tab Sumatif terlebih dahulu untuk menampilkan rekap rapor.
+                </p>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full border-collapse text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[var(--color-line)] bg-[var(--color-canvas)] font-semibold text-[var(--color-ink-subtle)] uppercase">
+                        <th className="px-4 py-3">Siswa</th>
+                        <th className="px-4 py-3">Mapel &amp; Sem</th>
+                        <th className="px-4 py-3 text-center">Nilai</th>
+                        <th className="px-4 py-3">Deskripsi Capaian (e-Rapor)</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-[var(--color-line)]">
+                      {grades.map((g) => (
+                        <tr key={g.id}>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="font-semibold text-[var(--color-ink)]">
+                              {g.namaSiswa}
+                            </div>
+                            <div className="font-mono-num text-[11px] text-[var(--color-ink-subtle)]">
+                              {g.nis} · {g.kelas}
+                            </div>
+                          </td>
+                          <td className="whitespace-nowrap px-4 py-3">
+                            <div className="font-medium">{g.mapel}</div>
+                            <div className="text-[11px] text-[var(--color-ink-subtle)]">
+                              Sem. {g.semester}
+                            </div>
+                          </td>
+                          <td className="font-mono-num whitespace-nowrap px-4 py-3 text-center font-bold">
+                            {g.nilaiAkhir} ({g.predikat})
+                          </td>
+                          <td className="px-4 py-3 text-[var(--color-ink-muted)]">
+                            {buildRaporDescription(g.mapel, g.predikat)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </div>
       )}
     </div>
   )

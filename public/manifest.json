@@ -1,13 +1,13 @@
 {
-  "name": "MuriaEdu — Portal Pendidikan & Manajemen Sekolah",
+  "name": "MuriaEdu — Portal Pendidikan Kabupaten Kudus",
   "short_name": "MuriaEdu",
-  "description": "Dashboard SaaS administrasi sekolah, data siswa, kurikulum CP/TP/ATP, kalender pendidikan, RPM, bank soal, dan penilaian.",
+  "description": "Portal pendidikan terpadu untuk administrasi sekolah, data siswa, kurikulum CP/TP/ATP, kalender pendidikan, modul ajar, bank soal, dan penilaian.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#ffffff",
-  "theme_color": "#0a0a0a",
+  "theme_color": "#000000",
   "lang": "id",
   "categories": ["education", "productivity"],
   "icons": [

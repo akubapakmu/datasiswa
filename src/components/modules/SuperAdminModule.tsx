@@ -124,7 +124,7 @@ export function SuperAdminModule({
         <div>
           <div className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
             <Shield className="h-3.5 w-3.5" aria-hidden="true" />
-            Super Admin Control Center
+            Pengelolaan Super Admin
           </div>
           <h1 className="mt-1 text-2xl font-bold tracking-tight text-[var(--color-ink)]">
             Persetujuan Pendaftaran &amp; Pengguna

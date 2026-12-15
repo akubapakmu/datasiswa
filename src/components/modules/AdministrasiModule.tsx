@@ -1,4 +1,4 @@
-import { useMemo, useState, type FormEvent } from 'react'
+import { useMemo, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import type {
   AdminBookKey,
   ClassBookEntry,
@@ -12,15 +12,26 @@ import {
   type AttendanceStatus,
   type TeachingJournal,
   type TeachingJournalInput,
+  type UserProfile,
 } from '../../types/muria'
 import {
   STUDENT_STATUSES,
   type Student,
+  type StudentInput,
   type StudentStatus,
 } from '../../types/student'
+import {
+  exportAttendanceExcel,
+  exportJournalsExcel,
+  exportJournalsPdf,
+  exportStudentsExcel,
+  exportStudentsPdf,
+  importStudentsFromExcel,
+} from '../../utils/exportDocuments'
 import { exportStudentsToCsv, formatIndonesianDate } from '../../utils/format'
 import { StatusBadge } from '../StatusBadge'
 import { Icon, type IconName } from '../ui/Icon'
+import { StaggerGrid, StaggerItem } from '../ui/MotionPrimitives'
 import {
   Badge,
   Button,
@@ -30,11 +41,13 @@ import {
   CardTitle,
   Input,
   Select,
+  Skeleton,
   Textarea,
 } from '../ui/primitives'
 import { ClassroomBooksPanel } from './ClassroomBooksPanel'
 
 interface AdministrasiModuleProps {
+  profile?: UserProfile
   students: Student[]
   schedules: ClassSchedule[]
   attendance: AttendanceRecord[]
@@ -44,6 +57,7 @@ interface AdministrasiModuleProps {
   onAddStudent: () => void
   onEditStudent: (student: Student) => void
   onDeleteStudent: (student: Student) => void
+  onImportStudents?: (rows: StudentInput[]) => Promise<void>
   onCreateSchedule: (input: ClassScheduleInput) => Promise<void>
   onDeleteSchedule: (id: string) => Promise<void>
   onSaveAttendance: (
@@ -61,47 +75,48 @@ interface AdministrasiModuleProps {
     nextStatus: StudentStatus,
     logEntry: ClassBookEntryInput,
   ) => Promise<void>
+  onNotify?: (text: string, tone?: 'success' | 'error') => void
 }
 
 const BOOK_GROUPS: Array<{
   group: string
-  items: Array<{ id: AdminBookKey; label: string; icon: IconName }>
+  items: Array<{ id: AdminBookKey; label: string; desc: string; icon: IconName }>
 }> = [
   {
     group: 'Persiapan',
     items: [
-      { id: 'siswa', label: 'Siswa', icon: 'users' },
-      { id: 'jadwal', label: 'Jadwal', icon: 'clock' },
+      { id: 'siswa', label: 'Data Siswa', desc: 'Buku induk, impor & ekspor Excel/PDF', icon: 'users' },
+      { id: 'jadwal', label: 'Jadwal Pelajaran', desc: 'Alokasi jam pelajaran mingguan kelas', icon: 'clock' },
     ],
   },
   {
     group: 'Harian',
     items: [
-      { id: 'absensi', label: 'Absensi', icon: 'userCheck' },
-      { id: 'jurnal', label: 'Jurnal', icon: 'book' },
-      { id: 'refleksi', label: 'Refleksi', icon: 'message' },
-      { id: 'piket', label: 'Piket', icon: 'cleaning' },
-      { id: 'keuangan', label: 'Keuangan', icon: 'wallet' },
+      { id: 'absensi', label: 'Absensi & Rekap', desc: 'Daftar hadir harian dan rekap persentase', icon: 'userCheck' },
+      { id: 'jurnal', label: 'Jurnal Mengajar', desc: 'Catatan materi & kegiatan harian guru', icon: 'book' },
+      { id: 'refleksi', label: 'Refleksi Pembelajaran', desc: 'Evaluasi capaian & perbaikan mengajar', icon: 'message' },
+      { id: 'piket', label: 'Jadwal Piket', desc: 'Pembagian piket kebersihan harian siswa', icon: 'cleaning' },
+      { id: 'keuangan', label: 'Keuangan & Tabungan', desc: 'Kas kelas dan tabungan peserta didik', icon: 'wallet' },
     ],
   },
   {
     group: 'Perkembangan',
     items: [
-      { id: 'anekdot', label: 'Anekdot', icon: 'note' },
-      { id: 'bimbingan', label: 'Bimbingan', icon: 'users' },
-      { id: 'prestasi', label: 'Prestasi', icon: 'award' },
-      { id: 'asesmen_awal', label: 'Asesmen Awal', icon: 'check' },
-      { id: 'mutasi', label: 'Mutasi', icon: 'exchange' },
-      { id: 'kenaikan', label: 'Kenaikan', icon: 'trending' },
+      { id: 'anekdot', label: 'Catatan Anekdot', desc: 'Observasi sikap & peristiwa bermakna', icon: 'note' },
+      { id: 'bimbingan', label: 'Bimbingan & BK', desc: 'Konseling siswa dan tindak lanjut wali', icon: 'users' },
+      { id: 'prestasi', label: 'Buku Prestasi', desc: 'Pencapaian akademik & non-akademik', icon: 'award' },
+      { id: 'asesmen_awal', label: 'Asesmen Awal', desc: 'Pemetaan kesiapan & gaya belajar siswa', icon: 'check' },
+      { id: 'mutasi', label: 'Mutasi Siswa', desc: 'Catatan siswa masuk dan keluar sekolah', icon: 'exchange' },
+      { id: 'kenaikan', label: 'Kenaikan & Kelulusan', desc: 'Penetapan kenaikan kelas otomatis', icon: 'trending' },
     ],
   },
   {
     group: 'Buku Kelas',
     items: [
-      { id: 'buku_tamu', label: 'Buku Tamu', icon: 'file' },
-      { id: 'humas', label: 'Humas', icon: 'handshake' },
-      { id: 'notulen', label: 'Notulen', icon: 'clipboard' },
-      { id: 'inventaris', label: 'Inventaris', icon: 'archive' },
+      { id: 'buku_tamu', label: 'Buku Tamu', desc: 'Kunjungan wali murid, komite, & pengawas', icon: 'file' },
+      { id: 'humas', label: 'Buku Humas', desc: 'Komunikasi orang tua & kemitraan sekolah', icon: 'handshake' },
+      { id: 'notulen', label: 'Notulen Rapat', desc: 'Ringkasan keputusan rapat kelas/dewan guru', icon: 'clipboard' },
+      { id: 'inventaris', label: 'Inventaris Kelas', desc: 'Pendataan sarana, kondisi, & jumlah barang', icon: 'archive' },
     ],
   },
 ]
@@ -116,6 +131,7 @@ const HARI_LIST: ClassScheduleInput['hari'][] = [
 ]
 
 export function AdministrasiModule({
+  profile,
   students,
   schedules,
   attendance,
@@ -125,6 +141,7 @@ export function AdministrasiModule({
   onAddStudent,
   onEditStudent,
   onDeleteStudent,
+  onImportStudents,
   onCreateSchedule,
   onDeleteSchedule,
   onSaveAttendance,
@@ -133,8 +150,12 @@ export function AdministrasiModule({
   onCreateBookEntry,
   onDeleteBookEntry,
   onPromoteStudent,
+  onNotify,
 }: AdministrasiModuleProps) {
   const [activeBook, setActiveBook] = useState<AdminBookKey>('siswa')
+  const [showBookGrid, setShowBookGrid] = useState(false)
+  const excelInputRef = useRef<HTMLInputElement | null>(null)
+  const [importingExcel, setImportingExcel] = useState(false)
 
   // Student filters
   const [searchQuery, setSearchQuery] = useState('')
@@ -233,6 +254,21 @@ export function AdministrasiModule({
     return draftEntries[studentId] ?? existingAttendance?.entries[studentId] ?? 'Hadir'
   }
 
+  async function handleExcelFileChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0]
+    event.target.value = ''
+    if (!file || !onImportStudents) return
+    setImportingExcel(true)
+    try {
+      const parsed = await importStudentsFromExcel(file)
+      await onImportStudents(parsed)
+    } catch {
+      onNotify?.('Gagal membaca file Excel. Pastikan format kolom NIS dan Nama tersedia.', 'error')
+    } finally {
+      setImportingExcel(false)
+    }
+  }
+
   async function handleSubmitSchedule(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!scheduleForm.mapel.trim()) return
@@ -294,19 +330,77 @@ export function AdministrasiModule({
   }
 
   return (
-    <div className="space-y-5 animate-fade-in">
-      <div className="border-b border-[var(--color-line)] pb-4">
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-          Administrasi Kelas
-        </h1>
-        <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-          17 buku administrasi lengkap meliputi Persiapan, Kegiatan Harian, Perkembangan
-          Siswa, dan Buku Kelas.
-        </p>
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-ink)]">
+            Administrasi Kelas
+          </h1>
+          <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
+            17 buku administrasi lengkap meliputi Persiapan, Kegiatan Harian, Perkembangan
+            Siswa, dan Buku Kelas dengan ekspor Excel serta PDF resmi.
+          </p>
+        </div>
+
+        <Button
+          variant={showBookGrid ? 'default' : 'outline'}
+          size="sm"
+          className="no-print"
+          onClick={() => setShowBookGrid((prev) => !prev)}
+        >
+          <Icon name="layers" size={14} />
+          {showBookGrid ? 'Tutup Katalog 17 Buku' : 'Katalog 17 Buku (3 Kolom)'}
+        </Button>
       </div>
 
-      {/* Grouped 17-Book SaaS Navigation Bar */}
-      <div className="no-print space-y-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-3">
+      {/* 3-Column Bento Catalog for all 17 Classroom Books */}
+      {showBookGrid && (
+        <StaggerGrid className="no-print grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
+          {BOOK_GROUPS.flatMap((grp) =>
+            grp.items.map((item) => {
+              const active = activeBook === item.id
+              const count = countForBook(item.id)
+              return (
+                <StaggerItem key={item.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setActiveBook(item.id)
+                      setShowBookGrid(false)
+                    }}
+                    className={`vercel-card flex h-full w-full flex-col justify-between rounded-2xl p-4 text-left ${
+                      active ? 'border-[var(--color-ink)] ring-1 ring-[var(--color-ink)]' : ''
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] text-[var(--color-ink)]">
+                        <Icon name={item.icon} size={15} />
+                      </div>
+                      <span className="font-mono-num rounded-md border border-[var(--color-line)] bg-[var(--color-canvas)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-ink-muted)]">
+                        {count} data
+                      </span>
+                    </div>
+                    <div className="mt-3">
+                      <p className="text-[10px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
+                        {grp.group}
+                      </p>
+                      <p className="mt-0.5 text-sm font-bold text-[var(--color-ink)]">
+                        {item.label}
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[var(--color-ink-muted)]">
+                        {item.desc}
+                      </p>
+                    </div>
+                  </button>
+                </StaggerItem>
+              )
+            }),
+          )}
+        </StaggerGrid>
+      )}
+
+      {/* Grouped 17-Book Navigation Bar */}
+      <div className="no-print space-y-2 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-3.5">
         {BOOK_GROUPS.map((grp) => (
           <div key={grp.group} className="flex flex-wrap items-center gap-1.5">
             <span className="w-24 shrink-0 text-[10px] font-semibold tracking-wider text-[var(--color-ink-subtle)] uppercase">
@@ -391,18 +485,57 @@ export function AdministrasiModule({
                 ))}
               </Select>
 
+              {onImportStudents && (
+                <>
+                  <input
+                    ref={excelInputRef}
+                    type="file"
+                    accept=".xlsx,.xls,.csv"
+                    onChange={(e) => void handleExcelFileChange(e)}
+                    className="hidden"
+                  />
+                  <Button
+                    variant="outline"
+                    disabled={importingExcel}
+                    onClick={() => excelInputRef.current?.click()}
+                  >
+                    <Icon name="file" size={14} />
+                    {importingExcel ? 'Mengimpor...' : 'Impor Excel'}
+                  </Button>
+                </>
+              )}
+
+              <Button
+                id="export-excel-btn"
+                variant="outline"
+                disabled={filteredStudents.length === 0}
+                onClick={() => {
+                  exportStudentsExcel(filteredStudents, profile)
+                  onNotify?.('File Excel Data Siswa (.xlsx) berhasil diunduh.')
+                }}
+              >
+                <Icon name="download" size={14} />
+                Excel
+              </Button>
+              <Button
+                id="export-pdf-btn"
+                variant="outline"
+                disabled={filteredStudents.length === 0}
+                onClick={() => {
+                  exportStudentsPdf(filteredStudents, profile)
+                  onNotify?.('Dokumen PDF Daftar Induk Siswa berhasil diunduh.')
+                }}
+              >
+                <Icon name="printer" size={14} />
+                PDF
+              </Button>
               <Button
                 id="export-csv-btn"
                 variant="outline"
                 disabled={filteredStudents.length === 0}
                 onClick={() => exportStudentsToCsv(filteredStudents)}
               >
-                <Icon name="download" size={14} />
                 CSV
-              </Button>
-              <Button variant="outline" onClick={() => window.print()}>
-                <Icon name="printer" size={14} />
-                Cetak
               </Button>
               <Button id="add-student-btn" onClick={onAddStudent}>
                 <Icon name="plus" size={14} />
@@ -412,9 +545,16 @@ export function AdministrasiModule({
           </div>
 
           {loadingStudents ? (
-            <div className="flex items-center justify-center gap-3 py-14 text-xs text-[var(--color-ink-muted)]">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent" />
-              Memuat data siswa...
+            <div className="space-y-3 p-5" aria-label="Memuat data siswa">
+              {[0, 1, 2, 3].map((row) => (
+                <div key={row} className="grid grid-cols-12 items-center gap-3">
+                  <Skeleton className="col-span-2 h-4" />
+                  <Skeleton className="col-span-3 h-4" />
+                  <Skeleton className="col-span-2 h-4" />
+                  <Skeleton className="col-span-3 h-4" />
+                  <Skeleton className="col-span-2 h-4" />
+                </div>
+              ))}
             </div>
           ) : filteredStudents.length === 0 ? (
             <div className="px-4 py-14 text-center">
@@ -424,7 +564,7 @@ export function AdministrasiModule({
                   : 'Tidak ada data siswa yang cocok'}
               </p>
               <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
-                Tambahkan siswa pertama melalui tombol Tambah Siswa.
+                Tambahkan siswa pertama melalui tombol Tambah Siswa atau Impor Excel.
               </p>
             </div>
           ) : (
@@ -768,10 +908,23 @@ export function AdministrasiModule({
                 {savingAtt ? 'Menyimpan...' : 'Simpan Daftar Hadir'}
               </Button>
             ) : (
-              <Button variant="outline" onClick={() => window.print()}>
-                <Icon name="printer" size={14} />
-                Cetak Rekap
-              </Button>
+              <div className="no-print flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  disabled={attendance.length === 0}
+                  onClick={() => {
+                    exportAttendanceExcel(attendance, students, profile)
+                    onNotify?.('File Excel Rekap Presensi (.xlsx) berhasil diunduh.')
+                  }}
+                >
+                  <Icon name="download" size={14} />
+                  Excel
+                </Button>
+                <Button variant="outline" onClick={() => window.print()}>
+                  <Icon name="printer" size={14} />
+                  Cetak Rekap
+                </Button>
+              </div>
             )}
           </CardHeader>
 
@@ -945,12 +1098,34 @@ export function AdministrasiModule({
           </Card>
 
           <Card className="lg:col-span-7">
-            <CardHeader className="flex-row items-center justify-between">
+            <CardHeader className="flex-row items-center justify-between gap-2">
               <CardTitle>Daftar Jurnal Mengajar ({journals.length})</CardTitle>
-              <Button variant="outline" size="sm" onClick={() => window.print()} className="no-print">
-                <Icon name="printer" size={13} />
-                Cetak
-              </Button>
+              <div className="no-print flex flex-wrap items-center gap-1.5">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={journals.length === 0}
+                  onClick={() => {
+                    exportJournalsExcel(journals, profile)
+                    onNotify?.('File Excel Jurnal Mengajar (.xlsx) berhasil diunduh.')
+                  }}
+                >
+                  <Icon name="download" size={13} />
+                  Excel
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  disabled={journals.length === 0}
+                  onClick={() => {
+                    exportJournalsPdf(journals, profile)
+                    onNotify?.('Dokumen PDF Jurnal Mengajar berhasil diunduh.')
+                  }}
+                >
+                  <Icon name="printer" size={13} />
+                  PDF
+                </Button>
+              </div>
             </CardHeader>
             <CardContent className="p-0">
               {journals.length === 0 ? (
@@ -1001,12 +1176,14 @@ export function AdministrasiModule({
         activeBook !== 'jurnal' && (
           <ClassroomBooksPanel
             key={activeBook}
+            profile={profile}
             bookType={activeBook}
             students={students}
             entries={bookEntries}
             onCreateEntry={onCreateBookEntry}
             onDeleteEntry={onDeleteBookEntry}
             onPromoteStudent={onPromoteStudent}
+            onNotify={onNotify}
           />
         )}
     </div>
