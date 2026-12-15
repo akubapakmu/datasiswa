@@ -1,0 +1,810 @@
+{
+  "kabupaten": "Kabupaten Kudus",
+  "provinsi": "Jawa Tengah",
+  "kode_kabupaten": "33.19",
+  "kecamatan": [
+    "Bae",
+    "Dawe",
+    "Gebog",
+    "Jati",
+    "Jekulo",
+    "Kaliwungu",
+    "Kota Kudus",
+    "Mejobo",
+    "Undaan"
+  ],
+  "desa": [
+    {
+      "kode": "33.19.01.2001",
+      "desa": "Bakalankrapyak",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2002",
+      "desa": "Prambatan Kidul",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2003",
+      "desa": "Prambatan Lor",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2004",
+      "desa": "Garung Kidul",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2005",
+      "desa": "Setrokalangan",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2006",
+      "desa": "Banget",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2007",
+      "desa": "Blimbing Kidul",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2008",
+      "desa": "Sidorekso",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2009",
+      "desa": "Gamong",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2010",
+      "desa": "Kedungdowo",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2011",
+      "desa": "Garung Lor",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2012",
+      "desa": "Karangampel",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2013",
+      "desa": "Mijen",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2014",
+      "desa": "Kaliwungu",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.01.2015",
+      "desa": "Papringan",
+      "kecamatan": "Kaliwungu",
+      "kode_pos": "59332"
+    },
+    {
+      "kode": "33.19.02.1001",
+      "desa": "Purwosari",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59316"
+    },
+    {
+      "kode": "33.19.02.1004",
+      "desa": "Sunggingan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59317"
+    },
+    {
+      "kode": "33.19.02.1005",
+      "desa": "Panjunan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59317"
+    },
+    {
+      "kode": "33.19.02.1006",
+      "desa": "Wergu Wetan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59318"
+    },
+    {
+      "kode": "33.19.02.1007",
+      "desa": "Wergu Kulon",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59318"
+    },
+    {
+      "kode": "33.19.02.1008",
+      "desa": "Mlati Kidul",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59319"
+    },
+    {
+      "kode": "33.19.02.1009",
+      "desa": "Mlatinorowito",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59319"
+    },
+    {
+      "kode": "33.19.02.1017",
+      "desa": "Kerjasan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59315"
+    },
+    {
+      "kode": "33.19.02.1018",
+      "desa": "Kajeksan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59314"
+    },
+    {
+      "kode": "33.19.02.2002",
+      "desa": "Janggalan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59316"
+    },
+    {
+      "kode": "33.19.02.2003",
+      "desa": "Demangan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59317"
+    },
+    {
+      "kode": "33.19.02.2010",
+      "desa": "Mlati Lor",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59319"
+    },
+    {
+      "kode": "33.19.02.2011",
+      "desa": "Nganguk",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59311"
+    },
+    {
+      "kode": "33.19.02.2012",
+      "desa": "Kramat",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59312"
+    },
+    {
+      "kode": "33.19.02.2013",
+      "desa": "Demaan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59313"
+    },
+    {
+      "kode": "33.19.02.2014",
+      "desa": "Langgardalem",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59315"
+    },
+    {
+      "kode": "33.19.02.2015",
+      "desa": "Kauman",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59315"
+    },
+    {
+      "kode": "33.19.02.2016",
+      "desa": "Damaran",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59316"
+    },
+    {
+      "kode": "33.19.02.2019",
+      "desa": "Krandon",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59314"
+    },
+    {
+      "kode": "33.19.02.2020",
+      "desa": "Singocandi",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59314"
+    },
+    {
+      "kode": "33.19.02.2021",
+      "desa": "Glantengan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59313"
+    },
+    {
+      "kode": "33.19.02.2022",
+      "desa": "Kaliputu",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59312"
+    },
+    {
+      "kode": "33.19.02.2023",
+      "desa": "Barongan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59312"
+    },
+    {
+      "kode": "33.19.02.2024",
+      "desa": "Burikan",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59311"
+    },
+    {
+      "kode": "33.19.02.2025",
+      "desa": "Rendeng",
+      "kecamatan": "Kota Kudus",
+      "kode_pos": "59311"
+    },
+    {
+      "kode": "33.19.03.2001",
+      "desa": "Jetiskapuan",
+      "kecamatan": "Jati",
+      "kode_pos": "59349"
+    },
+    {
+      "kode": "33.19.03.2002",
+      "desa": "Tanjungkarang",
+      "kecamatan": "Jati",
+      "kode_pos": "59349"
+    },
+    {
+      "kode": "33.19.03.2003",
+      "desa": "Jati Wetan",
+      "kecamatan": "Jati",
+      "kode_pos": "59346"
+    },
+    {
+      "kode": "33.19.03.2004",
+      "desa": "Pasuruhan Kidul",
+      "kecamatan": "Jati",
+      "kode_pos": "59349"
+    },
+    {
+      "kode": "33.19.03.2005",
+      "desa": "Pasuruhan Lor",
+      "kecamatan": "Jati",
+      "kode_pos": "59349"
+    },
+    {
+      "kode": "33.19.03.2006",
+      "desa": "Ploso",
+      "kecamatan": "Jati",
+      "kode_pos": "59348"
+    },
+    {
+      "kode": "33.19.03.2007",
+      "desa": "Jati Kulon",
+      "kecamatan": "Jati",
+      "kode_pos": "59347"
+    },
+    {
+      "kode": "33.19.03.2008",
+      "desa": "Getaspejaten",
+      "kecamatan": "Jati",
+      "kode_pos": "59343"
+    },
+    {
+      "kode": "33.19.03.2009",
+      "desa": "Loram Kulon",
+      "kecamatan": "Jati",
+      "kode_pos": "59344"
+    },
+    {
+      "kode": "33.19.03.2010",
+      "desa": "Loram Wetan",
+      "kecamatan": "Jati",
+      "kode_pos": "59344"
+    },
+    {
+      "kode": "33.19.03.2011",
+      "desa": "Jepangpakis",
+      "kecamatan": "Jati",
+      "kode_pos": "59349"
+    },
+    {
+      "kode": "33.19.03.2012",
+      "desa": "Megawon",
+      "kecamatan": "Jati",
+      "kode_pos": "59342"
+    },
+    {
+      "kode": "33.19.03.2013",
+      "desa": "Ngembal Kulon",
+      "kecamatan": "Jati",
+      "kode_pos": "59341"
+    },
+    {
+      "kode": "33.19.03.2014",
+      "desa": "Tumpangkrasak",
+      "kecamatan": "Jati",
+      "kode_pos": "59349"
+    },
+    {
+      "kode": "33.19.04.2001",
+      "desa": "Wonosoco",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2002",
+      "desa": "Lambangan",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2003",
+      "desa": "Kalirejo",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2004",
+      "desa": "Medini",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2005",
+      "desa": "Sambung",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2006",
+      "desa": "Glagahwaru",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2007",
+      "desa": "Kutuk",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2008",
+      "desa": "Undaan Kidul",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2009",
+      "desa": "Undaan Tengah",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2010",
+      "desa": "Karangrowo",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2011",
+      "desa": "Larikrejo",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2012",
+      "desa": "Undaan Lor",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2013",
+      "desa": "Wates",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2014",
+      "desa": "Ngemplak",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2015",
+      "desa": "Terangmas",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.04.2016",
+      "desa": "Berugenjang",
+      "kecamatan": "Undaan",
+      "kode_pos": "59372"
+    },
+    {
+      "kode": "33.19.05.2001",
+      "desa": "Gulang",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2002",
+      "desa": "Jepang",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2003",
+      "desa": "Payaman",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2004",
+      "desa": "Kirig",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2005",
+      "desa": "Temulus",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2006",
+      "desa": "Kesambi",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2007",
+      "desa": "Jojo",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2008",
+      "desa": "Hadiwarno",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2009",
+      "desa": "Mejobo",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2010",
+      "desa": "Golantepus",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.05.2011",
+      "desa": "Tenggeles",
+      "kecamatan": "Mejobo",
+      "kode_pos": "59381"
+    },
+    {
+      "kode": "33.19.06.2001",
+      "desa": "Sadang",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2002",
+      "desa": "Bulungcangkring",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2003",
+      "desa": "Bulung Kulon",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2004",
+      "desa": "Sidomulyo",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2005",
+      "desa": "Gondoharum",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2006",
+      "desa": "Terban",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2007",
+      "desa": "Pladen",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2008",
+      "desa": "Klaling",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2009",
+      "desa": "Jekulo",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2010",
+      "desa": "Hadipolo",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2011",
+      "desa": "Honggosoco",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.06.2012",
+      "desa": "Tanjungrejo",
+      "kecamatan": "Jekulo",
+      "kode_pos": "59382"
+    },
+    {
+      "kode": "33.19.07.2001",
+      "desa": "Dersalam",
+      "kecamatan": "Bae",
+      "kode_pos": "59321"
+    },
+    {
+      "kode": "33.19.07.2002",
+      "desa": "Ngembalrejo",
+      "kecamatan": "Bae",
+      "kode_pos": "59322"
+    },
+    {
+      "kode": "33.19.07.2003",
+      "desa": "Karangbener",
+      "kecamatan": "Bae",
+      "kode_pos": "59323"
+    },
+    {
+      "kode": "33.19.07.2004",
+      "desa": "Gondangmanis",
+      "kecamatan": "Bae",
+      "kode_pos": "59327"
+    },
+    {
+      "kode": "33.19.07.2005",
+      "desa": "Pedawang",
+      "kecamatan": "Bae",
+      "kode_pos": "59324"
+    },
+    {
+      "kode": "33.19.07.2006",
+      "desa": "Bacin",
+      "kecamatan": "Bae",
+      "kode_pos": "59325"
+    },
+    {
+      "kode": "33.19.07.2007",
+      "desa": "Panjang",
+      "kecamatan": "Bae",
+      "kode_pos": "59326"
+    },
+    {
+      "kode": "33.19.07.2008",
+      "desa": "Peganjaran",
+      "kecamatan": "Bae",
+      "kode_pos": "59327"
+    },
+    {
+      "kode": "33.19.07.2009",
+      "desa": "Purworejo",
+      "kecamatan": "Bae",
+      "kode_pos": "59327"
+    },
+    {
+      "kode": "33.19.07.2010",
+      "desa": "Bae",
+      "kecamatan": "Bae",
+      "kode_pos": "59327"
+    },
+    {
+      "kode": "33.19.08.2001",
+      "desa": "Gribig",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2002",
+      "desa": "Klumpit",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2003",
+      "desa": "Getassrabi",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2004",
+      "desa": "Padurenan",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2005",
+      "desa": "Karangmalang",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2006",
+      "desa": "Besito",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2007",
+      "desa": "Jurang",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2008",
+      "desa": "Gondosari",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2009",
+      "desa": "Kedungsari",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2010",
+      "desa": "Menawan",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.08.2011",
+      "desa": "Rahtawu",
+      "kecamatan": "Gebog",
+      "kode_pos": "59333"
+    },
+    {
+      "kode": "33.19.09.2001",
+      "desa": "Samirejo",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2002",
+      "desa": "Cendono",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2003",
+      "desa": "Margorejo",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2004",
+      "desa": "Rejosari",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2005",
+      "desa": "Kandangmas",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2006",
+      "desa": "Glagah Kulon",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2007",
+      "desa": "Tergo",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2008",
+      "desa": "Cranggang",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2009",
+      "desa": "Lau",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2010",
+      "desa": "Piji",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2011",
+      "desa": "Puyoh",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2012",
+      "desa": "Soco",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2013",
+      "desa": "Ternadi",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2014",
+      "desa": "Kajar",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2015",
+      "desa": "Kuwukan",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2016",
+      "desa": "Dukuhwaringin",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2017",
+      "desa": "Japan",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    },
+    {
+      "kode": "33.19.09.2018",
+      "desa": "Colo",
+      "kecamatan": "Dawe",
+      "kode_pos": "59353"
+    }
+  ]
+}

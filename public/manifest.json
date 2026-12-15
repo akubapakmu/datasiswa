@@ -1,18 +1,50 @@
 {
-  "name": "MuriaEdu - Portal Guru dan Manajemen Sekolah",
+  "name": "MuriaEdu — Portal Pendidikan & Manajemen Sekolah",
   "short_name": "MuriaEdu",
-  "description": "Portal administrasi guru, data siswa, Generator RPM, Bank Soal, dan Penilaian MuriaEdu.",
+  "description": "Dashboard SaaS administrasi sekolah, data siswa, kurikulum CP/TP/ATP, kalender pendidikan, RPM, bank soal, dan penilaian.",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
-  "background_color": "#0f172a",
-  "theme_color": "#0f766e",
+  "orientation": "any",
+  "background_color": "#ffffff",
+  "theme_color": "#0a0a0a",
+  "lang": "id",
+  "categories": ["education", "productivity"],
   "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
     {
       "src": "/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Administrasi Kelas",
+      "short_name": "Administrasi",
+      "url": "/?modul=administrasi"
+    },
+    {
+      "name": "Kurikulum CP/TP/ATP",
+      "short_name": "Kurikulum",
+      "url": "/?modul=kurikulum"
+    },
+    {
+      "name": "Kalender Pendidikan",
+      "short_name": "Kalender",
+      "url": "/?modul=kalender"
     }
   ]
 }

@@ -1,0 +1,55 @@
+{
+  "versi": "KALDIK-JATENG-KUDUS-2026-2028",
+  "jenis": {
+    "holiday": { "label": "Hari Libur", "simbol": "●" },
+    "pts": { "label": "STS / PTS", "simbol": "▲" },
+    "sas": { "label": "SAS / PAS", "simbol": "■" },
+    "other": { "label": "Kegiatan Sekolah", "simbol": "◆" }
+  },
+  "tahun_ajaran": [
+    {
+      "nama": "2026/2027",
+      "semester_1": { "mulai": "2026-07-13", "selesai": "2026-12-19", "minggu_efektif": 18 },
+      "semester_2": { "mulai": "2027-01-04", "selesai": "2027-06-19", "minggu_efektif": 18 },
+      "agenda": [
+        { "awal": "2026-07-13", "akhir": "2026-07-15", "judul": "Hari Pertama Masuk & MPLS", "jenis": "other" },
+        { "awal": "2026-08-17", "akhir": "2026-08-17", "judul": "Hari Proklamasi Kemerdekaan RI", "jenis": "holiday" },
+        { "awal": "2026-08-25", "akhir": "2026-08-25", "judul": "Maulid Nabi Muhammad SAW", "jenis": "holiday" },
+        { "awal": "2026-09-21", "akhir": "2026-09-26", "judul": "Sumatif Tengah Semester (STS) Ganjil", "jenis": "pts" },
+        { "awal": "2026-11-30", "akhir": "2026-12-05", "judul": "Sumatif Akhir Semester (SAS) Ganjil", "jenis": "sas" },
+        { "awal": "2026-12-18", "akhir": "2026-12-19", "judul": "Penyerahan Buku Laporan Hasil Belajar (Rapor) Semester 1", "jenis": "other" },
+        { "awal": "2026-12-21", "akhir": "2027-01-02", "judul": "Libur Akhir Semester Gasal & Tahun Baru", "jenis": "holiday" },
+        { "awal": "2027-01-04", "akhir": "2027-01-04", "judul": "Hari Pertama Masuk Semester Genap", "jenis": "other" },
+        { "awal": "2027-01-05", "akhir": "2027-01-05", "judul": "Isra Mikraj Nabi Muhammad SAW", "jenis": "holiday" },
+        { "awal": "2027-02-05", "akhir": "2027-02-06", "judul": "Cuti Bersama & Tahun Baru Imlek 2578 Kongzili", "jenis": "holiday" },
+        { "awal": "2027-03-01", "akhir": "2027-03-06", "judul": "Sumatif Tengah Semester (STS) Genap", "jenis": "pts" },
+        { "awal": "2027-03-08", "akhir": "2027-03-15", "judul": "Hari Suci Nyepi & Libur Hari Raya Idulfitri 1448 H", "jenis": "holiday" },
+        { "awal": "2027-03-25", "akhir": "2027-03-28", "judul": "Wafat & Kebangkitan Yesus Kristus (Paskah)", "jenis": "holiday" },
+        { "awal": "2027-05-01", "akhir": "2027-05-01", "judul": "Hari Buruh Internasional", "jenis": "holiday" },
+        { "awal": "2027-05-06", "akhir": "2027-05-06", "judul": "Kenaikan Yesus Kristus", "jenis": "holiday" },
+        { "awal": "2027-05-17", "akhir": "2027-05-20", "judul": "Iduladha 1448 H & Hari Raya Waisak 2571 BE", "jenis": "holiday" },
+        { "awal": "2027-06-01", "akhir": "2027-06-01", "judul": "Hari Lahir Pancasila", "jenis": "holiday" },
+        { "awal": "2027-06-02", "akhir": "2027-06-08", "judul": "Sumatif Akhir Tahun (SAT / SAS Genap)", "jenis": "sas" },
+        { "awal": "2027-06-18", "akhir": "2027-06-19", "judul": "Penyerahan Rapor & Kenaikan Kelas", "jenis": "other" },
+        { "awal": "2027-06-21", "akhir": "2027-07-10", "judul": "Libur Akhir Tahun Pelajaran", "jenis": "holiday" }
+      ]
+    },
+    {
+      "nama": "2027/2028",
+      "semester_1": { "mulai": "2027-07-12", "selesai": "2027-12-18", "minggu_efektif": 18 },
+      "semester_2": { "mulai": "2028-01-03", "selesai": "2028-06-17", "minggu_efektif": 18 },
+      "agenda": [
+        { "awal": "2027-07-12", "akhir": "2027-07-14", "judul": "Hari Pertama Masuk & MPLS TA 2027/2028", "jenis": "other" },
+        { "awal": "2027-08-15", "akhir": "2027-08-15", "judul": "Maulid Nabi Muhammad SAW", "jenis": "holiday" },
+        { "awal": "2027-08-17", "akhir": "2027-08-17", "judul": "Hari Proklamasi Kemerdekaan RI", "jenis": "holiday" },
+        { "awal": "2027-09-20", "akhir": "2027-09-25", "judul": "Sumatif Tengah Semester (STS) Ganjil", "jenis": "pts" },
+        { "awal": "2027-11-29", "akhir": "2027-12-04", "judul": "Sumatif Akhir Semester (SAS) Ganjil", "jenis": "sas" },
+        { "awal": "2027-12-17", "akhir": "2027-12-18", "judul": "Penyerahan Rapor Semester 1", "jenis": "other" },
+        { "awal": "2027-12-24", "akhir": "2027-12-26", "judul": "Hari Raya Natal & Isra Mikraj Nabi Muhammad SAW", "jenis": "holiday" },
+        { "awal": "2028-01-01", "akhir": "2028-01-01", "judul": "Tahun Baru 2028 Masehi", "jenis": "holiday" },
+        { "awal": "2028-05-01", "akhir": "2028-05-01", "judul": "Hari Buruh Internasional", "jenis": "holiday" },
+        { "awal": "2028-06-01", "akhir": "2028-06-01", "judul": "Hari Lahir Pancasila", "jenis": "holiday" }
+      ]
+    }
+  ]
+}

@@ -55,7 +55,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={deleting}
             onClick={onCancel}
-            className="rounded-lg border border-[var(--color-line)] bg-white px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+            className="rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
           >
             Batal
           </button>
@@ -64,7 +64,7 @@ export function DeleteConfirmModal({
             type="button"
             disabled={deleting}
             onClick={onConfirm}
-            className="rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+            className="rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:cursor-not-allowed disabled:opacity-60"
           >
             {deleting ? 'Menghapus...' : 'Ya, Hapus'}
           </button>

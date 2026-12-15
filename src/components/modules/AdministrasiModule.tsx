@@ -178,7 +178,7 @@ export function AdministrasiModule({
             onClick={() => setActiveTab('siswa')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'siswa'
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -191,7 +191,7 @@ export function AdministrasiModule({
             onClick={() => setActiveTab('absensi')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'absensi'
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -204,7 +204,7 @@ export function AdministrasiModule({
             onClick={() => setActiveTab('jurnal')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               activeTab === 'jurnal'
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -278,7 +278,7 @@ export function AdministrasiModule({
                 id="add-student-btn"
                 type="button"
                 onClick={onAddStudent}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand)] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--color-brand-hover)]"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand)] px-3.5 py-2 text-xs font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)]"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Tambah Siswa
@@ -430,7 +430,7 @@ export function AdministrasiModule({
               type="button"
               disabled={savingAtt || attStudents.length === 0}
               onClick={handleSubmitAttendance}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
               {savingAtt ? 'Menyimpan...' : 'Simpan Absensi'}
@@ -469,7 +469,7 @@ export function AdministrasiModule({
                           }
                           className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
                             current === status
-                              ? 'bg-[var(--color-brand)] text-white'
+                              ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                               : 'border border-[var(--color-line)] text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'
                           }`}
                         >
@@ -572,7 +572,7 @@ export function AdministrasiModule({
             <button
               type="submit"
               disabled={savingJournal}
-              className="w-full rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
+              className="w-full rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
             >
               {savingJournal ? 'Menyimpan...' : 'Simpan Jurnal ke Firestore'}
             </button>

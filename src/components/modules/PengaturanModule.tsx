@@ -1,6 +1,7 @@
-import { Eye, EyeOff, KeyRound, Moon, Save, Sun } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Moon, Save, Shield, Sun } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
-import { USER_ROLES, type UserProfile, type UserRole } from '../../types/muria'
+import type { UserProfile } from '../../types/muria'
+import { KudusSchoolPicker } from '../KudusSchoolPicker'
 
 interface PengaturanModuleProps {
   profile: UserProfile
@@ -31,38 +32,49 @@ export function PengaturanModule({
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 border-b border-[var(--color-line)] pb-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-            Pengaturan &amp; Profil
+            Pengaturan Akun &amp; Sekolah
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Atur identitas guru/instansi, peran akses portal, Gemini API Key, dan tema
-            tampilan MuriaEdu.
+            Kelola identitas guru, data sekolah Kabupaten Kudus, Gemini API Key, dan tema
+            monokrom Terang/Gelap.
           </p>
         </div>
 
         <button
           type="button"
           onClick={onToggleTheme}
-          className="inline-flex items-center gap-2 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
+          className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-3.5 py-2 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
         >
           {theme === 'dark' ? (
-            <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+            <Sun className="h-3.5 w-3.5" aria-hidden="true" />
           ) : (
-            <Moon className="h-4 w-4 text-[var(--color-brand)]" aria-hidden="true" />
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
           )}
-          Mode {theme === 'dark' ? 'Terang' : 'Gelap'}
+          Ganti ke Mode {theme === 'dark' ? 'Terang' : 'Gelap'}
         </button>
       </div>
 
       <form
         onSubmit={handleSubmit}
-        className="max-w-2xl space-y-4 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs"
+        className="max-w-2xl space-y-4 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-xs"
       >
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3.5 py-2.5 text-xs">
+          <div className="flex items-center gap-2">
+            <Shield className="h-3.5 w-3.5 text-[var(--color-ink)]" aria-hidden="true" />
+            <span className="text-[var(--color-ink-muted)]">Peran Akun:</span>
+            <strong className="text-[var(--color-ink)]">{profile.role}</strong>
+          </div>
+          <span className="text-[11px] text-[var(--color-ink-subtle)]">
+            Perubahan peran dikelola oleh Super Admin
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">
               Nama Lengkap *
             </label>
             <input
@@ -70,11 +82,11 @@ export function PengaturanModule({
               required
               value={form.nama}
               onChange={(e) => setForm({ ...form, nama: e.target.value })}
-              className="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none"
+              className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm outline-none focus:border-[var(--color-ink)]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">
               NIP / NUPTK
             </label>
             <input
@@ -82,79 +94,72 @@ export function PengaturanModule({
               value={form.nip}
               onChange={(e) => setForm({ ...form, nip: e.target.value })}
               placeholder="Opsional"
-              className="font-mono-num w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none"
+              className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm outline-none focus:border-[var(--color-ink)]"
             />
           </div>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
-              Peran di Portal
-            </label>
-            <select
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value as UserRole })}
-              className="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none"
-            >
-              {USER_ROLES.map((r) => (
-                <option key={r} value={r}>
-                  {r}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
-              Nama Sekolah / Instansi
-            </label>
-            <input
-              type="text"
-              value={form.namaSekolah}
-              onChange={(e) => setForm({ ...form, namaSekolah: e.target.value })}
-              placeholder="SMA / SMP / SD MuriaEdu"
-              className="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none"
-            />
-          </div>
-        </div>
+        <KudusSchoolPicker
+          value={{
+            npsn: form.npsn,
+            namaSekolah: form.namaSekolah,
+            bentukSekolah: form.bentukSekolah,
+            kecamatan: form.kecamatan,
+            desa: form.desa,
+            kodePos: form.kodePos,
+            alamatSekolah: form.alamatSekolah,
+          }}
+          onChange={(next) =>
+            setForm((prev) => ({
+              ...prev,
+              npsn: next.npsn,
+              namaSekolah: next.namaSekolah,
+              bentukSekolah: next.bentukSekolah,
+              kecamatan: next.kecamatan,
+              desa: next.desa,
+              kodePos: next.kodePos,
+              alamatSekolah: next.alamatSekolah,
+            }))
+          }
+        />
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">
               Kelas Ampuan
             </label>
             <input
               type="text"
               value={form.kelasAmpuan}
               onChange={(e) => setForm({ ...form, kelasAmpuan: e.target.value })}
-              placeholder="Contoh: XII IPA 1"
-              className="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none"
+              placeholder="Contoh: Kelas 4 / VI"
+              className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm outline-none focus:border-[var(--color-ink)]"
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-[var(--color-ink-muted)]">
+            <label className="mb-1 block text-xs font-medium text-[var(--color-ink-muted)]">
               Mata Pelajaran
             </label>
             <input
               type="text"
               value={form.mataPelajaran}
               onChange={(e) => setForm({ ...form, mataPelajaran: e.target.value })}
-              placeholder="Contoh: Matematika / Guru Kelas"
-              className="w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none"
+              placeholder="Contoh: Guru Kelas / Matematika"
+              className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm outline-none focus:border-[var(--color-ink)]"
             />
           </div>
         </div>
 
-        <div className="rounded-xl border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
+        <div className="rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] p-4">
           <label
             htmlFor="settings-gemini-key"
             className="mb-1 flex items-center gap-1.5 text-xs font-semibold text-[var(--color-ink)]"
           >
-            <KeyRound className="h-3.5 w-3.5 text-[var(--color-brand)]" aria-hidden="true" />
-            Google Gemini API Key (Opsional — untuk Generator RPM &amp; Bank Soal AI)
+            <KeyRound className="h-3.5 w-3.5" aria-hidden="true" />
+            Google Gemini API Key (Opsional — Generator RPM &amp; Bank Soal AI)
           </label>
           <p className="mb-2 text-xs text-[var(--color-ink-subtle)]">
-            Disimpan pribadi pada dokumen profil akun Anda di Firestore.
+            Tersimpan pribadi pada dokumen profil akun Anda di Cloud Firestore.
           </p>
           <div className="relative">
             <input
@@ -163,7 +168,7 @@ export function PengaturanModule({
               value={form.geminiApiKey}
               onChange={(e) => setForm({ ...form, geminiApiKey: e.target.value })}
               placeholder="AIza..."
-              className="font-mono-num w-full rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] py-2 pr-10 pl-3 text-xs text-[var(--color-ink)] outline-none"
+              className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] py-2 pr-10 pl-3 text-xs outline-none focus:border-[var(--color-ink)]"
             />
             <button
               type="button"
@@ -183,7 +188,7 @@ export function PengaturanModule({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 rounded-xl bg-[var(--color-brand)] px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
+          className="btn-primary inline-flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold transition disabled:opacity-50"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
           {saving ? 'Menyimpan...' : 'Simpan Pengaturan'}

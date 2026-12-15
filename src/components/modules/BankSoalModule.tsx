@@ -283,7 +283,7 @@ export function BankSoalModule({
           <button
             type="submit"
             disabled={saving}
-            className="w-full rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
+            className="w-full rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
           >
             {saving ? 'Menyimpan...' : 'Simpan ke Bank Soal'}
           </button>

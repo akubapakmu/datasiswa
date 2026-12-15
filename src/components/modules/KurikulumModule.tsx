@@ -128,7 +128,7 @@ export function KurikulumModule({
             onClick={() => setTab('cp-tp-atp')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === 'cp-tp-atp'
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -141,7 +141,7 @@ export function KurikulumModule({
             onClick={() => setTab('alokasi')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === 'alokasi'
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -154,7 +154,7 @@ export function KurikulumModule({
             onClick={() => setTab('libur')}
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
               tab === 'libur'
-                ? 'bg-[var(--color-brand)] text-white'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
                 : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
             }`}
           >
@@ -300,7 +300,7 @@ export function KurikulumModule({
                           <button
                             type="button"
                             onClick={() => onSendToRpm(item)}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--color-brand-hover)]"
+                            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--color-brand)] px-3 py-1.5 text-xs font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)]"
                           >
                             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                             Pakai ke RPM

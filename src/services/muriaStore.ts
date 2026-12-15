@@ -9,6 +9,7 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   type DocumentData,
   type Unsubscribe,
 } from 'firebase/firestore'
@@ -17,14 +18,19 @@ import type {
   AnnouncementCategory,
   AnnouncementInput,
   AnnouncementItem,
+  ApprovalStatus,
   AttendanceRecord,
   AttendanceStatus,
+  BootstrapConfig,
+  CustomKaldikEvent,
+  CustomKaldikEventInput,
   DifficultyLevel,
   GradeInput,
   GradeRecord,
   QuestionInput,
   QuestionItem,
   QuestionType,
+  RegistrationPayload,
   RpmModule,
   RpmModuleInput,
   TeachingJournal,
@@ -46,7 +52,46 @@ function toDate(value: unknown): Date | null {
   return null
 }
 
-export function computeFinalGrade(input: Pick<GradeInput, 'formatif' | 'sumatif' | 'pts' | 'pas'>) {
+function mapDocToUserProfile(
+  uid: string,
+  data: DocumentData | undefined,
+  fallbackEmail = '',
+  fallbackName = '',
+): UserProfile {
+  const statusRaw = String(data?.approvalStatus ?? '')
+  const approvalStatus: ApprovalStatus =
+    statusRaw === 'approved' || statusRaw === 'rejected' || statusRaw === 'pending'
+      ? statusRaw
+      : 'pending'
+
+  return {
+    uid,
+    nama: String(data?.nama ?? (fallbackName || fallbackEmail.split('@')[0] || 'Pengguna MuriaEdu')),
+    nip: String(data?.nip ?? ''),
+    role: (data?.role ?? 'Guru Kelas') as UserRole,
+    requestedRole: (data?.requestedRole ?? data?.role ?? 'Guru Kelas') as UserRole,
+    approvalStatus,
+    approvalNote: typeof data?.approvalNote === 'string' ? data.approvalNote : '',
+    npsn: String(data?.npsn ?? ''),
+    namaSekolah: String(data?.namaSekolah ?? ''),
+    bentukSekolah: String(data?.bentukSekolah ?? ''),
+    kecamatan: String(data?.kecamatan ?? ''),
+    desa: String(data?.desa ?? ''),
+    kodePos: String(data?.kodePos ?? ''),
+    alamatSekolah: String(data?.alamatSekolah ?? ''),
+    kelasAmpuan: String(data?.kelasAmpuan ?? ''),
+    mataPelajaran: String(data?.mataPelajaran ?? ''),
+    geminiApiKey: String(data?.geminiApiKey ?? ''),
+    email: String(data?.email ?? fallbackEmail),
+    createdAt: toDate(data?.createdAt),
+    approvedAt: toDate(data?.approvedAt),
+    approvedBy: typeof data?.approvedBy === 'string' ? data.approvedBy : undefined,
+  }
+}
+
+export function computeFinalGrade(
+  input: Pick<GradeInput, 'formatif' | 'sumatif' | 'pts' | 'pas'>,
+) {
   const avg = Math.round(
     input.formatif * 0.25 + input.sumatif * 0.25 + input.pts * 0.25 + input.pas * 0.25,
   )
@@ -54,12 +99,91 @@ export function computeFinalGrade(input: Pick<GradeInput, 'formatif' | 'sumatif'
   return { nilaiAkhir: avg, predikat }
 }
 
-// --- User Profile ---
+// --- Super Admin Bootstrap ---
+export function subscribeBootstrapConfig(
+  onData: (config: BootstrapConfig | null) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  return onSnapshot(
+    doc(firestore, 'system_config', 'bootstrap'),
+    (snap) => {
+      if (!snap.exists()) {
+        onData(null)
+        return
+      }
+      const data = snap.data()
+      onData({
+        superAdminUid: String(data.superAdminUid ?? ''),
+        superAdminEmail: String(data.superAdminEmail ?? ''),
+      })
+    },
+    (err) => onError(err),
+  )
+}
+
+export async function claimInitialSuperAdmin(
+  uid: string,
+  email: string,
+  nama: string,
+): Promise<void> {
+  const firestore = assertDb()
+  await setDoc(doc(firestore, 'system_config', 'bootstrap'), {
+    superAdminUid: uid,
+    superAdminEmail: email,
+    initializedAt: serverTimestamp(),
+  })
+  await setDoc(
+    doc(firestore, 'users', uid),
+    {
+      nama: nama.trim() || email.split('@')[0] || 'Super Admin',
+      email: email.trim(),
+      role: 'Super Admin',
+      requestedRole: 'Super Admin',
+      approvalStatus: 'approved',
+      approvalNote: 'Super Admin Utama (Bootstrap)',
+      approvedBy: email,
+      approvedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+}
+
+// --- User Profile & Public Registration ---
+export async function submitPublicRegistrationProfile(
+  uid: string,
+  payload: RegistrationPayload,
+): Promise<void> {
+  const firestore = assertDb()
+  await setDoc(doc(firestore, 'users', uid), {
+    nama: payload.nama.trim(),
+    nip: payload.nip.trim(),
+    role: payload.role,
+    requestedRole: payload.role,
+    approvalStatus: 'pending',
+    approvalNote: '',
+    npsn: payload.npsn.trim(),
+    namaSekolah: payload.namaSekolah.trim(),
+    bentukSekolah: payload.bentukSekolah.trim(),
+    kecamatan: payload.kecamatan.trim(),
+    desa: payload.desa.trim(),
+    kodePos: payload.kodePos.trim(),
+    alamatSekolah: payload.alamatSekolah.trim(),
+    kelasAmpuan: '',
+    mataPelajaran: '',
+    geminiApiKey: '',
+    email: payload.email.trim(),
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
 export function subscribeUserProfile(
   uid: string,
   fallbackEmail: string,
   fallbackName: string,
-  onData: (profile: UserProfile) => void,
+  onData: (profile: UserProfile | null, exists: boolean) => void,
   onError: (err: Error) => void,
 ): Unsubscribe {
   const firestore = assertDb()
@@ -67,18 +191,26 @@ export function subscribeUserProfile(
   return onSnapshot(
     ref,
     (snap) => {
-      const data = snap.data() as DocumentData | undefined
-      onData({
-        uid,
-        nama: String(data?.nama ?? (fallbackName || 'Guru MuriaEdu')),
-        nip: String(data?.nip ?? ''),
-        role: (data?.role ?? 'Guru Kelas') as UserRole,
-        namaSekolah: String(data?.namaSekolah ?? 'Sekolah MuriaEdu'),
-        kelasAmpuan: String(data?.kelasAmpuan ?? ''),
-        mataPelajaran: String(data?.mataPelajaran ?? ''),
-        geminiApiKey: String(data?.geminiApiKey ?? ''),
-        email: String(data?.email ?? fallbackEmail),
-      })
+      if (!snap.exists()) {
+        onData(null, false)
+        return
+      }
+      onData(mapDocToUserProfile(uid, snap.data(), fallbackEmail, fallbackName), true)
+    },
+    (err) => onError(err),
+  )
+}
+
+export function subscribeAllUsers(
+  onData: (users: UserProfile[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  const q = query(collection(firestore, 'users'), orderBy('updatedAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(snap.docs.map((item) => mapDocToUserProfile(item.id, item.data())))
     },
     (err) => onError(err),
   )
@@ -86,21 +218,44 @@ export function subscribeUserProfile(
 
 export async function saveUserProfile(profile: UserProfile): Promise<void> {
   const firestore = assertDb()
-  await setDoc(
-    doc(firestore, 'users', profile.uid),
-    {
-      nama: profile.nama.trim(),
-      nip: profile.nip.trim(),
-      role: profile.role,
-      namaSekolah: profile.namaSekolah.trim(),
-      kelasAmpuan: profile.kelasAmpuan.trim(),
-      mataPelajaran: profile.mataPelajaran.trim(),
-      geminiApiKey: profile.geminiApiKey.trim(),
-      email: profile.email.trim(),
-      updatedAt: serverTimestamp(),
-    },
-    { merge: true },
-  )
+  await updateDoc(doc(firestore, 'users', profile.uid), {
+    nama: profile.nama.trim(),
+    nip: profile.nip.trim(),
+    npsn: profile.npsn.trim(),
+    namaSekolah: profile.namaSekolah.trim(),
+    bentukSekolah: profile.bentukSekolah.trim(),
+    kecamatan: profile.kecamatan.trim(),
+    desa: profile.desa.trim(),
+    kodePos: profile.kodePos.trim(),
+    alamatSekolah: profile.alamatSekolah.trim(),
+    kelasAmpuan: profile.kelasAmpuan.trim(),
+    mataPelajaran: profile.mataPelajaran.trim(),
+    geminiApiKey: profile.geminiApiKey.trim(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateUserApprovalAndRole(
+  targetUid: string,
+  approvalStatus: ApprovalStatus,
+  role: UserRole,
+  approverEmail: string,
+  approvalNote = '',
+): Promise<void> {
+  const firestore = assertDb()
+  await updateDoc(doc(firestore, 'users', targetUid), {
+    approvalStatus,
+    role,
+    approvalNote: approvalNote.trim(),
+    approvedBy: approverEmail,
+    approvedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function deleteUserProfile(targetUid: string): Promise<void> {
+  const firestore = assertDb()
+  await deleteDoc(doc(firestore, 'users', targetUid))
 }
 
 // --- Attendance ---
@@ -404,4 +559,55 @@ export async function createAnnouncement(
 export async function deleteAnnouncement(id: string): Promise<void> {
   const firestore = assertDb()
   await deleteDoc(doc(firestore, 'announcements', id))
+}
+
+// --- Custom School Kaldik Events ---
+export function subscribeCustomKaldikEvents(
+  onData: (items: CustomKaldikEvent[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  const q = query(collection(firestore, 'kaldik_events'), orderBy('awal', 'asc'))
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((item) => {
+          const data = item.data()
+          const jenisRaw = String(data.jenis ?? 'other')
+          return {
+            id: item.id,
+            awal: String(data.awal ?? ''),
+            akhir: String(data.akhir ?? data.awal ?? ''),
+            judul: String(data.judul ?? ''),
+            jenis: (['holiday', 'pts', 'sas', 'other'].includes(jenisRaw)
+              ? jenisRaw
+              : 'other') as CustomKaldikEvent['jenis'],
+            catatan: String(data.catatan ?? ''),
+            createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
+            createdAt: toDate(data.createdAt),
+          }
+        }),
+      )
+    },
+    (err) => onError(err),
+  )
+}
+
+export async function createCustomKaldikEvent(
+  input: CustomKaldikEventInput,
+  uid?: string,
+): Promise<void> {
+  const firestore = assertDb()
+  await addDoc(collection(firestore, 'kaldik_events'), {
+    ...input,
+    akhir: input.akhir || input.awal,
+    createdBy: uid ?? '',
+    createdAt: serverTimestamp(),
+  })
+}
+
+export async function deleteCustomKaldikEvent(id: string): Promise<void> {
+  const firestore = assertDb()
+  await deleteDoc(doc(firestore, 'kaldik_events', id))
 }

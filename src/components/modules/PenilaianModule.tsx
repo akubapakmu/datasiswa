@@ -202,7 +202,7 @@ export function PenilaianModule({
           <button
             type="submit"
             disabled={saving || !selectedStudent}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:opacity-50"
           >
             <Save className="h-4 w-4" aria-hidden="true" />
             {saving ? 'Menyimpan...' : 'Simpan Nilai'}

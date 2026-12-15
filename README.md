@@ -1,21 +1,11 @@
-# MuriaEdu — Future Of Learning
+# MuriaEdu — Console Pendidikan (PWA)
 
-Portal administrasi guru dan manajemen sekolah **MuriaEdu**, dibangun dengan **React + Vite + TypeScript + Tailwind CSS**, database **Firebase (Cloud Firestore + Authentication)**, dan auto-deploy langsung dari **GitHub → Cloudflare Pages & Firebase**.
+Dashboard SaaS monokrom hitam–putih bergaya Google Cloud / Cloudflare Console untuk administrasi sekolah & manajemen data pendidikan Kabupaten Kudus. Berjalan di **Cloudflare Pages + Firebase (Auth & Cloud Firestore)** dan dapat diinstal sebagai **Progressive Web App (PWA)**.
 
-## Modul Utama MuriaEdu
+## Fitur & Dataset Terintegrasi
 
-1. **Beranda Portal** — Quote harian, ringkasan progres administrasi real-time, dan akses cepat 6 modul.
-2. **Administrasi Kelas** — Buku Induk Siswa (CRUD, filter kelas/status, ekspor CSV), Absensi Harian, dan Jurnal Mengajar.
-3. **Generator RPM (Modul Ajar)** — Penyusun Rencana Pembelajaran Mendalam manual atau berbantuan **Google Gemini AI** + cetak rapi.
-4. **Bank Soal** — Koleksi soal Pilihan Ganda & Uraian dengan opsi bantuan AI, toggle kunci jawaban, dan cetak lembar soal.
-5. **Penilaian (SANDI)** — Input nilai Formatif, Sumatif, PTS, PAS dengan perhitungan nilai akhir & predikat otomatis + ekspor CSV.
-6. **Pemberitahuan & Pengaturan** — Broadcast pengumuman/quote, profil guru & sekolah, peran pengguna, Gemini API Key, tema Terang/Gelap, serta **Panduan Interaktif**.
-
----
-
-## Alur Auto-Deploy (GitHub → Cloudflare Pages & Firebase)
-
-Workflow [`.github/workflows/deploy-cloudflare.yml`](.github/workflows/deploy-cloudflare.yml) berjalan otomatis pada setiap `push` ke branch `main`:
-
-- **Cloudflare Pages**: membaca `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_PAGES_PROJECT` (mendukung Secret maupun Variable), dan seluruh `VITE_FIREBASE_*` Secrets.
-- **Firebase Firestore**: jika `FIREBASE_SERVICE_ACCOUNT` diisi di GitHub Secrets, workflow juga otomatis men-deploy [`firestore.rules`](firestore.rules) dan [`firestore.indexes.json`](firestore.indexes.json).
+- **Logo Gunung Muria & PWA Penuh**: Favicon SVG + ikon PWA 192×192 / 512×512 (`manifest.json`, `sw.js`, tombol **Install PWA**).
+- **Super Admin & Persetujuan Pendaftaran**: Pendaftaran umum memakai data resmi **554 NPSN Sekolah Kabupaten Kudus**, **9 Kecamatan**, **132 Desa/Kelurahan**, dan **Kode Pos** (`public/data_npsn_kudus.json`, `public/data_kudus_wilayah.json`). Pendaftar baru masuk ke antrean `pending` dan baru aktif setelah disetujui **Super Admin** (terkunci langsung di [`firestore.rules`](firestore.rules)).
+- **Kurikulum CP / TP / ATP & Alokasi JP**: 581 topik Kurikulum Merdeka SD (`KM-SD-2026-R2`) & 58 struktur alokasi JP Prota/Promes (`public/data_kurikulum_dengan_cp.json`, `public/struktur_alokasi_sd.json`) terhubung 1-klik ke Generator RPM & Bank Soal.
+- **Kalender Pendidikan (Kaldik)**: Kalender bulanan interaktif, agenda semester & SKB 3 Menteri 2026–2028 (`public/data_kalender_pendidikan.json`), serta agenda sekolah kustom di Firestore.
+- **Administrasi Kelas, Generator RPM (AI/Manual), Bank Soal, Penilaian (SANDI), & Pemberitahuan**.

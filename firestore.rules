@@ -10,6 +10,41 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == userId;
     }
 
+    function hasBootstrap() {
+      return exists(/databases/$(database)/documents/system_config/bootstrap);
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn()
+        && hasBootstrap()
+        && get(/databases/$(database)/documents/system_config/bootstrap).data.superAdminUid == request.auth.uid;
+    }
+
+    function userDocExists(uid) {
+      return exists(/databases/$(database)/documents/users/$(uid));
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() && (
+        isBootstrapAdmin()
+        || (
+          userDocExists(request.auth.uid)
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Super Admin'
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
+        )
+      );
+    }
+
+    function isApprovedUser() {
+      return isSignedIn() && (
+        isSuperAdmin()
+        || (
+          userDocExists(request.auth.uid)
+          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
+        )
+      );
+    }
+
     function isValidStudent(data) {
       return data.keys().hasAll(['nis', 'nama', 'kelas', 'jenisKelamin', 'status'])
         && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 30
@@ -19,40 +54,75 @@ service cloud.firestore {
         && data.status in ['Aktif', 'Cuti', 'Lulus', 'Pindah'];
     }
 
-    match /users/{userId} {
+    match /system_config/bootstrap {
       allow read: if isSignedIn();
-      allow create, update: if isOwner(userId);
-      allow delete: if false;
+      allow create: if isSignedIn()
+        && !hasBootstrap()
+        && request.resource.data.superAdminUid == request.auth.uid;
+      allow update, delete: if false;
+    }
+
+    match /users/{userId} {
+      allow read: if isOwner(userId) || isApprovedUser();
+
+      allow create: if isOwner(userId) && (
+        (
+          request.resource.data.approvalStatus == 'pending'
+          && request.resource.data.role != 'Super Admin'
+        )
+        || (
+          isBootstrapAdmin()
+          && request.resource.data.role == 'Super Admin'
+          && request.resource.data.approvalStatus == 'approved'
+        )
+      );
+
+      allow update: if isSuperAdmin()
+        || (
+          isOwner(userId)
+          && isBootstrapAdmin()
+        )
+        || (
+          isOwner(userId)
+          && request.resource.data.approvalStatus == resource.data.approvalStatus
+          && request.resource.data.role == resource.data.role
+        );
+
+      allow delete: if isSuperAdmin() && request.auth.uid != userId;
     }
 
     match /students/{studentId} {
-      allow read: if isSignedIn();
-      allow create, update: if isSignedIn() && isValidStudent(request.resource.data);
-      allow delete: if isSignedIn();
+      allow read: if isApprovedUser();
+      allow create, update: if isApprovedUser() && isValidStudent(request.resource.data);
+      allow delete: if isApprovedUser();
     }
 
     match /attendance/{recordId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isApprovedUser();
     }
 
     match /journals/{journalId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isApprovedUser();
     }
 
     match /rpm_modules/{moduleId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isApprovedUser();
     }
 
     match /question_bank/{questionId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isApprovedUser();
     }
 
     match /grades/{gradeId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isApprovedUser();
     }
 
     match /announcements/{announcementId} {
-      allow read, write: if isSignedIn();
+      allow read, write: if isApprovedUser();
+    }
+
+    match /kaldik_events/{eventId} {
+      allow read, write: if isApprovedUser();
     }
 
     match /{document=**} {

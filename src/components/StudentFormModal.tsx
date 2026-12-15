@@ -147,7 +147,7 @@ export function StudentFormModal({
                 value={form.nis}
                 onChange={(e) => setForm({ ...form, nis: e.target.value })}
                 placeholder="Contoh: 20260101"
-                className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               />
             </div>
 
@@ -166,7 +166,7 @@ export function StudentFormModal({
                 value={form.kelas}
                 onChange={(e) => setForm({ ...form, kelas: e.target.value })}
                 placeholder="Contoh: XII IPA 1"
-                className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               />
             </div>
           </div>
@@ -186,7 +186,7 @@ export function StudentFormModal({
               value={form.nama}
               onChange={(e) => setForm({ ...form, nama: e.target.value })}
               placeholder="Nama lengkap sesuai ijazah"
-              className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+              className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
             />
           </div>
 
@@ -204,7 +204,7 @@ export function StudentFormModal({
                 onChange={(e) =>
                   setForm({ ...form, jenisKelamin: e.target.value as Gender })
                 }
-                className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               >
                 <option value="L">Laki-laki (L)</option>
                 <option value="P">Perempuan (P)</option>
@@ -223,7 +223,7 @@ export function StudentFormModal({
                 type="date"
                 value={form.tanggalLahir}
                 onChange={(e) => setForm({ ...form, tanggalLahir: e.target.value })}
-                className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               />
             </div>
 
@@ -240,7 +240,7 @@ export function StudentFormModal({
                 onChange={(e) =>
                   setForm({ ...form, status: e.target.value as StudentStatus })
                 }
-                className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               >
                 {STUDENT_STATUSES.map((status) => (
                   <option key={status} value={status}>
@@ -266,7 +266,7 @@ export function StudentFormModal({
                 value={form.namaWali}
                 onChange={(e) => setForm({ ...form, namaWali: e.target.value })}
                 placeholder="Nama orang tua atau wali"
-                className="w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               />
             </div>
 
@@ -284,7 +284,7 @@ export function StudentFormModal({
                 value={form.telepon}
                 onChange={(e) => setForm({ ...form, telepon: e.target.value })}
                 placeholder="08xx-xxxx-xxxx"
-                className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                className="font-mono-num w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
               />
             </div>
           </div>
@@ -303,7 +303,7 @@ export function StudentFormModal({
               value={form.alamat}
               onChange={(e) => setForm({ ...form, alamat: e.target.value })}
               placeholder="Alamat domisili siswa"
-              className="w-full resize-none rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+              className="w-full resize-none rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
             />
           </div>
 
@@ -313,7 +313,7 @@ export function StudentFormModal({
               type="button"
               disabled={saving}
               onClick={onClose}
-              className="rounded-lg border border-[var(--color-line)] bg-white px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
+              className="rounded-lg border border-[var(--color-line)] bg-[var(--color-surface)] px-4 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:opacity-50"
             >
               Batal
             </button>
@@ -321,7 +321,7 @@ export function StudentFormModal({
               id="save-student-btn"
               type="submit"
               disabled={saving}
-              className="rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-[var(--color-brand-ink)] transition hover:bg-[var(--color-brand-hover)] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving
                 ? 'Menyimpan...'
