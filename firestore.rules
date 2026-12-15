@@ -6,29 +6,55 @@ service cloud.firestore {
       return request.auth != null;
     }
 
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
     function isValidStudent(data) {
-      return data.keys().hasAll([
-        'nis',
-        'nama',
-        'kelas',
-        'jenisKelamin',
-        'status'
-      ])
-      && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 30
-      && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
-      && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40
-      && data.jenisKelamin in ['L', 'P']
-      && data.status in ['Aktif', 'Cuti', 'Lulus', 'Pindah'];
+      return data.keys().hasAll(['nis', 'nama', 'kelas', 'jenisKelamin', 'status'])
+        && data.nis is string && data.nis.size() >= 2 && data.nis.size() <= 30
+        && data.nama is string && data.nama.size() >= 2 && data.nama.size() <= 120
+        && data.kelas is string && data.kelas.size() >= 1 && data.kelas.size() <= 40
+        && data.jenisKelamin in ['L', 'P']
+        && data.status in ['Aktif', 'Cuti', 'Lulus', 'Pindah'];
+    }
+
+    match /users/{userId} {
+      allow read: if isSignedIn();
+      allow create, update: if isOwner(userId);
+      allow delete: if false;
     }
 
     match /students/{studentId} {
       allow read: if isSignedIn();
-      allow create: if isSignedIn() && isValidStudent(request.resource.data);
-      allow update: if isSignedIn() && isValidStudent(request.resource.data);
+      allow create, update: if isSignedIn() && isValidStudent(request.resource.data);
       allow delete: if isSignedIn();
     }
 
-    // Tolak akses koleksi lain secara default
+    match /attendance/{recordId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /journals/{journalId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /rpm_modules/{moduleId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /question_bank/{questionId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /grades/{gradeId} {
+      allow read, write: if isSignedIn();
+    }
+
+    match /announcements/{announcementId} {
+      allow read, write: if isSignedIn();
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

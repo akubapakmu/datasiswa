@@ -1,23 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
-  <rect width="64" height="64" rx="16" fill="#0F766E" />
-  <path
-    d="M32 16L14 25L32 34L50 25L32 16Z"
-    stroke="#F8FAFC"
-    stroke-width="3.2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M20 29V41C20 43.8 25.4 47 32 47C38.6 47 44 43.8 44 41V29"
-    stroke="#F8FAFC"
-    stroke-width="3.2"
-    stroke-linecap="round"
-    stroke-linejoin="round"
-  />
-  <path
-    d="M50 25V37"
-    stroke="#99F6E4"
-    stroke-width="3.2"
-    stroke-linecap="round"
-  />
+  <defs>
+    <linearGradient id="muriaGrad" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#0e7490" />
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="#0f172a" />
+  <rect x="3" y="3" width="58" height="58" rx="13" stroke="url(#muriaGrad)" stroke-width="2.5" stroke-opacity="0.7" />
+  <path d="M16 45V21L26 31L32 23L38 31L48 21V45" stroke="url(#muriaGrad)" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="44" y="13" width="6" height="6" rx="1.5" fill="#34d399" />
 </svg>

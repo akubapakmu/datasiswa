@@ -3,15 +3,21 @@ import {
   signInWithEmailAndPassword,
   signInWithPopup,
 } from 'firebase/auth'
-import { GraduationCap, Lock, Mail, ShieldCheck } from 'lucide-react'
+import { ArrowRight, BookOpen, Eye, EyeOff, ShieldCheck } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { auth, googleProvider } from '../lib/firebase'
 import { getFriendlyErrorMessage } from '../utils/format'
+import { MuriaLogo } from './MuriaLogo'
 
-export function AuthView() {
+interface AuthViewProps {
+  onOpenGuide: () => void
+}
+
+export function AuthView({ onOpenGuide }: AuthViewProps) {
   const [mode, setMode] = useState<'login' | 'register'>('login')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -48,22 +54,28 @@ export function AuthView() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-[var(--color-canvas)] px-4 py-12">
-      <div className="w-full max-w-md animate-fade-in">
-        <div className="mb-8 flex flex-col items-center text-center">
-          <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--color-brand)] text-white shadow-sm">
-            <GraduationCap className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-            DataSiswa
-          </h1>
-          <p className="mt-1.5 text-sm text-[var(--color-ink-muted)]">
-            Portal administrasi data siswa terintegrasi Cloud Firestore
-          </p>
-        </div>
+    <main className="muria-login-bg relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-10 text-white">
+      <div
+        className="pointer-events-none absolute -top-24 -left-24 h-80 w-80 rounded-full bg-emerald-500/15 blur-[110px]"
+        aria-hidden="true"
+      />
+      <div
+        className="pointer-events-none absolute -right-24 -bottom-24 h-80 w-80 rounded-full bg-cyan-500/10 blur-[110px]"
+        aria-hidden="true"
+      />
 
-        <section className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-6 shadow-sm sm:p-8">
-          <div className="mb-6 flex rounded-lg bg-[var(--color-surface-muted)] p-1">
+      <div className="animate-fade-in relative z-10 w-full max-w-sm">
+        <section className="muria-glass-card relative overflow-hidden rounded-3xl p-8">
+          <div
+            className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-emerald-400 to-cyan-500"
+            aria-hidden="true"
+          />
+
+          <div className="mb-7 text-center">
+            <MuriaLogo size="lg" />
+          </div>
+
+          <div className="mb-5 flex rounded-xl bg-black/30 p-1">
             <button
               id="auth-tab-login"
               type="button"
@@ -71,13 +83,13 @@ export function AuthView() {
                 setMode('login')
                 setError(null)
               }}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
+              className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                 mode === 'login'
-                  ? 'bg-white text-[var(--color-ink)] shadow-xs'
-                  : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                  ? 'bg-emerald-500/25 text-emerald-200'
+                  : 'text-emerald-100/60 hover:text-white'
               }`}
             >
-              Masuk
+              Masuk Portal
             </button>
             <button
               id="auth-tab-register"
@@ -86,10 +98,10 @@ export function AuthView() {
                 setMode('register')
                 setError(null)
               }}
-              className={`flex-1 rounded-md py-2 text-sm font-medium transition-colors ${
+              className={`flex-1 rounded-lg py-1.5 text-xs font-semibold transition ${
                 mode === 'register'
-                  ? 'bg-white text-[var(--color-ink)] shadow-xs'
-                  : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+                  ? 'bg-emerald-500/25 text-emerald-200'
+                  : 'text-emerald-100/60 hover:text-white'
               }`}
             >
               Daftar Akun
@@ -99,7 +111,7 @@ export function AuthView() {
           {error && (
             <div
               role="alert"
-              className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm text-rose-800"
+              className="mb-4 rounded-xl border border-rose-400/35 bg-rose-950/60 px-3.5 py-2.5 text-xs leading-relaxed text-rose-200"
             >
               {error}
             </div>
@@ -109,51 +121,54 @@ export function AuthView() {
             <div>
               <label
                 htmlFor="auth-email"
-                className="mb-1.5 block text-sm font-medium text-[var(--color-ink)]"
+                className="mb-1.5 block text-[10px] font-bold tracking-wider text-emerald-400 uppercase"
               >
-                Email Petugas
+                EMAIL / USERNAME
               </label>
-              <div className="relative">
-                <Mail
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-                  aria-hidden="true"
-                />
-                <input
-                  id="auth-email"
-                  type="email"
-                  required
-                  autoComplete="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@sekolah.sch.id"
-                  className="w-full rounded-lg border border-[var(--color-line)] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
-                />
-              </div>
+              <input
+                id="auth-email"
+                type="email"
+                required
+                autoComplete="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="guru@muriaedu.sch.id"
+                className="muria-glass-input w-full rounded-xl px-3.5 py-3 text-sm outline-none transition placeholder:text-emerald-100/30"
+              />
             </div>
 
             <div>
               <label
                 htmlFor="auth-password"
-                className="mb-1.5 block text-sm font-medium text-[var(--color-ink)]"
+                className="mb-1.5 block text-[10px] font-bold tracking-wider text-emerald-400 uppercase"
               >
-                Kata Sandi
+                PASSWORD
               </label>
               <div className="relative">
-                <Lock
-                  className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-                  aria-hidden="true"
-                />
                 <input
                   id="auth-password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   required
                   minLength={6}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Minimal 6 karakter"
-                  className="w-full rounded-lg border border-[var(--color-line)] bg-white py-2.5 pr-3.5 pl-10 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:ring-2 focus:ring-[var(--color-brand)]/15"
+                  className="muria-glass-input w-full rounded-xl py-3 pr-10 pl-3.5 text-sm outline-none transition placeholder:text-emerald-100/30"
                 />
+                <button
+                  id="toggle-password-btn"
+                  type="button"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Sembunyikan password' : 'Lihat password'}
+                  className="absolute top-1/2 right-3 -translate-y-1/2 text-emerald-400/80 transition hover:text-emerald-300"
+                >
+                  {showPassword ? (
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Eye className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
               </div>
             </div>
 
@@ -161,20 +176,23 @@ export function AuthView() {
               id="auth-submit-btn"
               type="submit"
               disabled={submitting}
-              className="w-full rounded-lg bg-[var(--color-brand)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--color-brand-hover)] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-600 px-4 py-3 text-sm font-bold text-white shadow-[0_0_20px_rgba(52,211,153,0.28)] transition hover:from-emerald-400 hover:to-cyan-500 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting
-                ? 'Memproses...'
-                : mode === 'login'
-                  ? 'Masuk ke DataSiswa'
-                  : 'Buat Akun Baru'}
+              <span>
+                {submitting
+                  ? 'Memproses...'
+                  : mode === 'login'
+                    ? 'Masuk Portal'
+                    : 'Buat Akun MuriaEdu'}
+              </span>
+              {!submitting && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
             </button>
           </form>
 
-          <div className="my-5 flex items-center gap-3">
-            <div className="h-px flex-1 bg-[var(--color-line)]" />
-            <span className="text-xs font-medium text-[var(--color-ink-subtle)]">atau</span>
-            <div className="h-px flex-1 bg-[var(--color-line)]" />
+          <div className="my-4 flex items-center gap-3">
+            <div className="h-px flex-1 bg-white/10" />
+            <span className="text-[11px] text-emerald-100/50">atau</span>
+            <div className="h-px flex-1 bg-white/10" />
           </div>
 
           <button
@@ -182,7 +200,7 @@ export function AuthView() {
             type="button"
             disabled={submitting}
             onClick={handleGoogleAuth}
-            className="flex w-full items-center justify-center gap-2.5 rounded-lg border border-[var(--color-line)] bg-white px-4 py-2.5 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/5 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <svg className="h-4 w-4" viewBox="0 0 24 24" aria-hidden="true">
               <path
@@ -202,14 +220,25 @@ export function AuthView() {
                 d="M12 4.75c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.6l4 3.1c.95-2.84 3.6-4.95 6.72-4.95z"
               />
             </svg>
-            Lanjutkan dengan Google
+            Masuk dengan Google
           </button>
-        </section>
 
-        <p className="mt-5 flex items-center justify-center gap-1.5 text-xs text-[var(--color-ink-subtle)]">
-          <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-brand)]" aria-hidden="true" />
-          Dilindungi Firebase Authentication &amp; Firestore Security Rules
-        </p>
+          <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-xs">
+            <span className="flex items-center gap-1.5 text-emerald-200/65">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" aria-hidden="true" />
+              Firebase Cloud
+            </span>
+            <button
+              id="open-public-guide-btn"
+              type="button"
+              onClick={onOpenGuide}
+              className="inline-flex items-center gap-1.5 font-medium text-emerald-300 transition hover:text-emerald-200"
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              Panduan
+            </button>
+          </div>
+        </section>
       </div>
     </main>
   )

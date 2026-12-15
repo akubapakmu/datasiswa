@@ -1,38 +1,77 @@
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
 import {
-  Download,
-  GraduationCap,
+  Bell,
+  BookMarked,
+  BookOpen,
+  ClipboardCheck,
+  FolderKanban,
+  Home,
   LogOut,
-  Pencil,
-  Plus,
-  Search,
-  Trash2,
-  Users,
+  Moon,
+  Settings,
+  Sparkles,
+  Sun,
 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AuthView } from './components/AuthView'
 import { DeleteConfirmModal } from './components/DeleteConfirmModal'
+import { MuriaLogo } from './components/MuriaLogo'
+import { PortalHub } from './components/PortalHub'
 import { SetupGuideScreen } from './components/SetupGuideScreen'
-import { StatusBadge } from './components/StatusBadge'
 import { StudentFormModal } from './components/StudentFormModal'
+import { AdministrasiModule } from './components/modules/AdministrasiModule'
+import { BankSoalModule } from './components/modules/BankSoalModule'
+import { PanduanModule } from './components/modules/PanduanModule'
+import { PemberitahuanModule } from './components/modules/PemberitahuanModule'
+import { PengaturanModule } from './components/modules/PengaturanModule'
+import { PenilaianModule } from './components/modules/PenilaianModule'
+import { RpmModuleView } from './components/modules/RpmModuleView'
 import { auth, isFirebaseConfigured } from './lib/firebase'
+import {
+  createAnnouncement,
+  createJournal,
+  createQuestion,
+  createRpmModule,
+  deleteAnnouncement,
+  deleteGrade,
+  deleteJournal,
+  deleteQuestion,
+  deleteRpmModule,
+  saveAttendance,
+  saveGrade,
+  saveUserProfile,
+  subscribeAnnouncements,
+  subscribeAttendance,
+  subscribeGrades,
+  subscribeJournals,
+  subscribeQuestions,
+  subscribeRpmModules,
+  subscribeUserProfile,
+} from './services/muriaStore'
 import {
   createStudent,
   deleteStudent,
   subscribeStudents,
   updateStudent,
 } from './services/students'
-import {
-  STUDENT_STATUSES,
-  type Student,
-  type StudentInput,
-  type StudentStatus,
-} from './types/student'
-import {
-  exportStudentsToCsv,
-  formatIndonesianDate,
-  getFriendlyErrorMessage,
-} from './utils/format'
+import type {
+  AnnouncementInput,
+  AnnouncementItem,
+  AttendanceRecord,
+  AttendanceStatus,
+  GradeInput,
+  GradeRecord,
+  MuriaModule,
+  QuestionInput,
+  QuestionItem,
+  RpmModule,
+  RpmModuleInput,
+  TeachingJournal,
+  TeachingJournalInput,
+  UserProfile,
+} from './types/muria'
+import type { Student, StudentInput } from './types/student'
+import { getFriendlyErrorMessage } from './utils/format'
 
 interface ToastMessage {
   id: number
@@ -40,33 +79,78 @@ interface ToastMessage {
   tone: 'success' | 'error'
 }
 
+const NAV_ITEMS: Array<{
+  id: MuriaModule
+  label: string
+  icon: typeof Home
+}> = [
+  { id: 'beranda', label: 'Beranda', icon: Home },
+  { id: 'administrasi', label: 'Administrasi', icon: FolderKanban },
+  { id: 'rpm', label: 'RPM', icon: Sparkles },
+  { id: 'bank-soal', label: 'Bank Soal', icon: BookMarked },
+  { id: 'penilaian', label: 'Penilaian', icon: ClipboardCheck },
+  { id: 'pemberitahuan', label: 'Info', icon: Bell },
+  { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
+]
+
+function loadInitialTheme(): 'light' | 'dark' {
+  try {
+    const saved = window.localStorage.getItem('muriaedu_theme')
+    if (saved === 'dark' || saved === 'light') return saved
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+  return 'light'
+}
+
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark'>(loadInitialTheme)
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(!isFirebaseConfigured)
+  const [publicGuideOpen, setPublicGuideOpen] = useState(false)
 
+  const [activeModule, setActiveModule] = useState<MuriaModule>('beranda')
+
+  const [profile, setProfile] = useState<UserProfile | null>(null)
   const [students, setStudents] = useState<Student[]>([])
   const [loadedUid, setLoadedUid] = useState<string | null>(null)
-  const [loadError, setLoadError] = useState<string | null>(null)
-
-  const [searchQuery, setSearchQuery] = useState('')
-  const [classFilter, setClassFilter] = useState('ALL')
-  const [statusFilter, setStatusFilter] = useState<'ALL' | StudentStatus>('ALL')
+  const [attendance, setAttendance] = useState<AttendanceRecord[]>([])
+  const [journals, setJournals] = useState<TeachingJournal[]>([])
+  const [rpmModules, setRpmModules] = useState<RpmModule[]>([])
+  const [questions, setQuestions] = useState<QuestionItem[]>([])
+  const [grades, setGrades] = useState<GradeRecord[]>([])
+  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
   const [savingStudent, setSavingStudent] = useState(false)
-
   const [deletingTarget, setDeletingTarget] = useState<Student | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
 
   const [toast, setToast] = useState<ToastMessage | null>(null)
 
   const loadingStudents =
-    isFirebaseConfigured && Boolean(user) && loadedUid !== user?.uid && !loadError
+    isFirebaseConfigured && Boolean(user) && loadedUid !== user?.uid
 
   function showToast(text: string, tone: 'success' | 'error' = 'success') {
     setToast({ id: Date.now(), text, tone })
   }
+
+  function handleToggleTheme() {
+    setTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark'
+      try {
+        window.localStorage.setItem('muriaedu_theme', next)
+      } catch {
+        // Abaikan
+      }
+      return next
+    })
+  }
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+  }, [theme])
 
   useEffect(() => {
     if (!toast) return
@@ -79,9 +163,15 @@ export default function App() {
     return onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
       if (!currentUser) {
+        setProfile(null)
         setStudents([])
+        setAttendance([])
+        setJournals([])
+        setRpmModules([])
+        setQuestions([])
+        setGrades([])
+        setAnnouncements([])
         setLoadedUid(null)
-        setLoadError(null)
       }
       setAuthReady(true)
     })
@@ -91,48 +181,59 @@ export default function App() {
     if (!isFirebaseConfigured || !user) return
 
     const activeUid = user.uid
-    const unsubscribe = subscribeStudents(
-      (records) => {
-        setStudents(records)
-        setLoadError(null)
-        setLoadedUid(activeUid)
-      },
-      (error) => {
-        setLoadError(getFriendlyErrorMessage(error))
-        setLoadedUid(activeUid)
-      },
-    )
+    const handleErr = (error: Error) => {
+      showToast(getFriendlyErrorMessage(error), 'error')
+      setLoadedUid(activeUid)
+    }
 
-    return () => unsubscribe()
+    const unsubs = [
+      subscribeUserProfile(
+        activeUid,
+        user.email ?? '',
+        user.displayName ?? '',
+        setProfile,
+        handleErr,
+      ),
+      subscribeStudents(
+        (records) => {
+          setStudents(records)
+          setLoadedUid(activeUid)
+        },
+        handleErr,
+      ),
+      subscribeAttendance(setAttendance, handleErr),
+      subscribeJournals(setJournals, handleErr),
+      subscribeRpmModules(setRpmModules, handleErr),
+      subscribeQuestions(setQuestions, handleErr),
+      subscribeGrades(setGrades, handleErr),
+      subscribeAnnouncements(setAnnouncements, handleErr),
+    ]
+
+    return () => {
+      for (const unsub of unsubs) unsub()
+    }
   }, [user])
 
-  const classOptions = useMemo(() => {
-    const unique = new Set(students.map((s) => s.kelas).filter(Boolean))
-    return Array.from(unique).sort((a, b) => a.localeCompare(b, 'id'))
-  }, [students])
+  const effectiveProfile: UserProfile = useMemo(
+    () =>
+      profile ?? {
+        uid: user?.uid ?? '',
+        nama: user?.displayName || user?.email?.split('@')[0] || 'Guru MuriaEdu',
+        nip: '',
+        role: 'Guru Kelas',
+        namaSekolah: 'Sekolah MuriaEdu',
+        kelasAmpuan: '',
+        mataPelajaran: '',
+        geminiApiKey: '',
+        email: user?.email ?? '',
+      },
+    [profile, user],
+  )
 
-  const filteredStudents = useMemo(() => {
-    const query = searchQuery.trim().toLowerCase()
-    return students.filter((student) => {
-      if (classFilter !== 'ALL' && student.kelas !== classFilter) return false
-      if (statusFilter !== 'ALL' && student.status !== statusFilter) return false
-      if (!query) return true
-      return (
-        student.nama.toLowerCase().includes(query) ||
-        student.nis.toLowerCase().includes(query) ||
-        student.kelas.toLowerCase().includes(query) ||
-        student.namaWali.toLowerCase().includes(query)
-      )
-    })
-  }, [students, searchQuery, classFilter, statusFilter])
-
-  const metrics = useMemo(() => {
-    const total = students.length
-    const active = students.filter((s) => s.status === 'Aktif').length
-    const male = students.filter((s) => s.jenisKelamin === 'L').length
-    const female = students.filter((s) => s.jenisKelamin === 'P').length
-    return { total, active, male, female, classCount: classOptions.length }
-  }, [students, classOptions.length])
+  const latestQuote = useMemo(
+    () => announcements.find((item) => item.kategori === 'Quote Hari Ini') ?? null,
+    [announcements],
+  )
 
   async function handleSaveStudent(input: StudentInput) {
     setSavingStudent(true)
@@ -153,7 +254,7 @@ export default function App() {
     }
   }
 
-  async function handleConfirmDelete() {
+  async function handleConfirmDeleteStudent() {
     if (!deletingTarget) return
     setDeletingBusy(true)
     try {
@@ -167,10 +268,123 @@ export default function App() {
     }
   }
 
+  async function handleSaveAttendance(
+    tanggal: string,
+    kelas: string,
+    entries: Record<string, AttendanceStatus>,
+  ) {
+    try {
+      await saveAttendance(tanggal, kelas, entries, user?.uid)
+      showToast(`Absensi kelas ${kelas} tanggal ${tanggal} tersimpan.`)
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleCreateJournal(input: TeachingJournalInput) {
+    try {
+      await createJournal(input, user?.uid)
+      showToast('Jurnal mengajar berhasil disimpan.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteJournal(id: string) {
+    try {
+      await deleteJournal(id)
+      showToast('Jurnal mengajar dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleCreateRpm(input: RpmModuleInput) {
+    try {
+      await createRpmModule(input, user?.uid)
+      showToast('Modul Ajar / RPM berhasil disimpan.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteRpm(id: string) {
+    try {
+      await deleteRpmModule(id)
+      showToast('Modul Ajar dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleCreateQuestion(input: QuestionInput) {
+    try {
+      await createQuestion(input, user?.uid)
+      showToast('Butir soal berhasil disimpan ke Bank Soal.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteQuestion(id: string) {
+    try {
+      await deleteQuestion(id)
+      showToast('Butir soal dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleSaveGrade(input: GradeInput) {
+    try {
+      await saveGrade(input, user?.uid)
+      showToast(`Nilai ${input.namaSiswa} (${input.mapel}) berhasil disimpan.`)
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteGrade(id: string) {
+    try {
+      await deleteGrade(id)
+      showToast('Rekap nilai dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleCreateAnnouncement(input: AnnouncementInput) {
+    try {
+      await createAnnouncement(input, user?.uid)
+      showToast('Pemberitahuan berhasil dipublikasikan.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteAnnouncement(id: string) {
+    try {
+      await deleteAnnouncement(id)
+      showToast('Pemberitahuan dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleSaveProfile(nextProfile: UserProfile) {
+    try {
+      await saveUserProfile(nextProfile)
+      showToast('Pengaturan profil MuriaEdu berhasil disimpan.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
   async function handleSignOut() {
     if (!auth) return
     try {
       await signOut(auth)
+      setActiveModule('beranda')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -178,10 +392,10 @@ export default function App() {
 
   if (!authReady) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)]">
-        <div className="flex items-center gap-3 text-sm font-medium text-[var(--color-ink-muted)]">
-          <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-brand)] border-t-transparent" />
-          Memuat sesi Firebase...
+      <div className="muria-login-bg flex min-h-screen items-center justify-center text-white">
+        <div className="flex items-center gap-3 text-sm font-medium text-emerald-100">
+          <div className="h-4 w-4 animate-spin rounded-full border-2 border-emerald-400 border-t-transparent" />
+          Memuat Portal MuriaEdu...
         </div>
       </div>
     )
@@ -192,345 +406,195 @@ export default function App() {
   }
 
   if (!user) {
-    return <AuthView />
+    if (publicGuideOpen) {
+      return <PanduanModule standalone onBack={() => setPublicGuideOpen(false)} />
+    }
+    return <AuthView onOpenGuide={() => setPublicGuideOpen(true)} />
   }
 
   return (
     <div className="min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      <header className="sticky top-0 z-30 border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6">
-          <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[var(--color-brand)] text-white">
-              <GraduationCap className="h-5 w-5" aria-hidden="true" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="text-base font-bold tracking-tight">DataSiswa</span>
-                <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-                  Firestore Live
-                </span>
-              </div>
-              <p className="hidden text-xs text-[var(--color-ink-subtle)] sm:block">
-                Sistem Induk &amp; Administrasi Siswa
-              </p>
-            </div>
-          </div>
+      <header className="no-print sticky top-0 z-30 border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 backdrop-blur-xs">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <button
+            type="button"
+            onClick={() => setActiveModule('beranda')}
+            className="text-left"
+          >
+            <MuriaLogo size="sm" />
+          </button>
 
-          <div className="flex items-center gap-3">
-            <span className="hidden text-xs text-[var(--color-ink-muted)] sm:inline">
-              {user.email ?? user.displayName ?? 'Petugas'}
-            </span>
+          <nav
+            aria-label="Navigasi modul MuriaEdu"
+            className="hidden items-center gap-1 lg:flex"
+          >
+            {NAV_ITEMS.map((item) => {
+              const Icon = item.icon
+              const active = activeModule === item.id
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setActiveModule(item.id)}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    active
+                      ? 'bg-[var(--color-brand-soft)] text-[var(--color-brand)]'
+                      : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]'
+                  }`}
+                >
+                  <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                  {item.label}
+                </button>
+              )
+            })}
+          </nav>
+
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveModule('panduan')}
+              aria-label="Panduan MuriaEdu"
+              className="rounded-xl border border-[var(--color-line)] p-2 text-[var(--color-ink-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
+            >
+              <BookOpen className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={handleToggleTheme}
+              aria-label="Ganti tema terang atau gelap"
+              className="rounded-xl border border-[var(--color-line)] p-2 text-[var(--color-ink-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-ink)]"
+            >
+              {theme === 'dark' ? (
+                <Sun className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
             <button
               id="signout-btn"
               type="button"
               onClick={handleSignOut}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--color-line)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-              Keluar
+              <span className="hidden sm:inline">Keluar</span>
             </button>
           </div>
+        </div>
+
+        <div className="flex gap-1 overflow-x-auto border-t border-[var(--color-line)] px-4 py-2 lg:hidden">
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon
+            const active = activeModule === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActiveModule(item.id)}
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                  active
+                    ? 'bg-[var(--color-brand)] text-white'
+                    : 'text-[var(--color-ink-muted)] hover:bg-[var(--color-surface-muted)]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {item.label}
+              </button>
+            )
+          })}
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--color-ink)]">
-              Daftar Induk Siswa
-            </h1>
-            <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-              Kelola data siswa secara real-time dengan sinkronisasi otomatis ke Cloud
-              Firestore.
-            </p>
-          </div>
+      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+        {activeModule === 'beranda' && (
+          <PortalHub
+            profile={effectiveProfile}
+            counts={{
+              students: students.length,
+              activeStudents: students.filter((s) => s.status === 'Aktif').length,
+              journals: journals.length,
+              rpm: rpmModules.length,
+              questions: questions.length,
+              grades: grades.length,
+              announcements: announcements.length,
+            }}
+            quote={latestQuote}
+            onSelectModule={setActiveModule}
+          />
+        )}
 
-          <div className="flex flex-wrap items-center gap-2.5">
-            <button
-              id="export-csv-btn"
-              type="button"
-              disabled={filteredStudents.length === 0}
-              onClick={() => exportStudentsToCsv(filteredStudents)}
-              className="inline-flex items-center gap-2 rounded-lg border border-[var(--color-line)] bg-white px-3.5 py-2 text-sm font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)] disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <Download className="h-4 w-4" aria-hidden="true" />
-              Ekspor CSV
-            </button>
-            <button
-              id="add-student-btn"
-              type="button"
-              onClick={() => {
-                setEditingStudent(null)
-                setFormOpen(true)
-              }}
-              className="inline-flex items-center gap-2 rounded-lg bg-[var(--color-brand)] px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-[var(--color-brand-hover)]"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Tambah Siswa
-            </button>
-          </div>
-        </div>
+        {activeModule === 'administrasi' && (
+          <AdministrasiModule
+            students={students}
+            attendance={attendance}
+            journals={journals}
+            loadingStudents={loadingStudents}
+            onAddStudent={() => {
+              setEditingStudent(null)
+              setFormOpen(true)
+            }}
+            onEditStudent={(student) => {
+              setEditingStudent(student)
+              setFormOpen(true)
+            }}
+            onDeleteStudent={setDeletingTarget}
+            onSaveAttendance={handleSaveAttendance}
+            onCreateJournal={handleCreateJournal}
+            onDeleteJournal={handleDeleteJournal}
+          />
+        )}
 
-        <section
-          aria-label="Ringkasan data siswa"
-          className="mt-6 grid grid-cols-2 divide-y divide-[var(--color-line)] overflow-hidden rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] sm:grid-cols-4 sm:divide-x sm:divide-y-0"
-        >
-          <div className="px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--color-ink-subtle)]">
-              Total Siswa
-            </p>
-            <p className="font-mono-num mt-1 text-2xl font-semibold text-[var(--color-ink)]">
-              {metrics.total}
-            </p>
-          </div>
-          <div className="px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--color-ink-subtle)]">
-              Status Aktif
-            </p>
-            <p className="font-mono-num mt-1 text-2xl font-semibold text-emerald-700">
-              {metrics.active}
-            </p>
-          </div>
-          <div className="px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--color-ink-subtle)]">
-              Laki-laki / Perempuan
-            </p>
-            <p className="font-mono-num mt-1 text-2xl font-semibold text-[var(--color-ink)]">
-              {metrics.male}{' '}
-              <span className="text-base font-normal text-[var(--color-ink-subtle)]">/</span>{' '}
-              {metrics.female}
-            </p>
-          </div>
-          <div className="px-4 py-3.5">
-            <p className="text-xs font-medium text-[var(--color-ink-subtle)]">
-              Jumlah Kelas
-            </p>
-            <p className="font-mono-num mt-1 text-2xl font-semibold text-[var(--color-ink)]">
-              {metrics.classCount}
-            </p>
-          </div>
-        </section>
+        {activeModule === 'rpm' && (
+          <RpmModuleView
+            modules={rpmModules}
+            geminiApiKey={effectiveProfile.geminiApiKey}
+            onCreate={handleCreateRpm}
+            onDelete={handleDeleteRpm}
+            onNotify={showToast}
+          />
+        )}
 
-        <section className="mt-6 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] shadow-xs">
-          <div className="flex flex-col gap-3 border-b border-[var(--color-line)] p-4 sm:flex-row sm:items-center">
-            <div className="relative flex-1">
-              <Search
-                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--color-ink-subtle)]"
-                aria-hidden="true"
-              />
-              <input
-                id="search-student-input"
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari berdasarkan nama, NIS, kelas, atau wali..."
-                className="w-full rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)]/50 py-2 pr-3.5 pl-9 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)] focus:bg-white focus:ring-2 focus:ring-[var(--color-brand)]/15"
-              />
-            </div>
+        {activeModule === 'bank-soal' && (
+          <BankSoalModule
+            questions={questions}
+            geminiApiKey={effectiveProfile.geminiApiKey}
+            onCreate={handleCreateQuestion}
+            onDelete={handleDeleteQuestion}
+            onNotify={showToast}
+          />
+        )}
 
-            <div className="flex flex-wrap gap-2.5">
-              <select
-                id="filter-kelas-select"
-                aria-label="Filter kelas"
-                value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)]"
-              >
-                <option value="ALL">Semua Kelas</option>
-                {classOptions.map((kelas) => (
-                  <option key={kelas} value={kelas}>
-                    {kelas}
-                  </option>
-                ))}
-              </select>
+        {activeModule === 'penilaian' && (
+          <PenilaianModule
+            students={students}
+            grades={grades}
+            onSaveGrade={handleSaveGrade}
+            onDeleteGrade={handleDeleteGrade}
+          />
+        )}
 
-              <select
-                id="filter-status-select"
-                aria-label="Filter status"
-                value={statusFilter}
-                onChange={(e) =>
-                  setStatusFilter(e.target.value as 'ALL' | StudentStatus)
-                }
-                className="rounded-lg border border-[var(--color-line)] bg-white px-3 py-2 text-sm text-[var(--color-ink)] outline-none transition focus:border-[var(--color-brand)]"
-              >
-                <option value="ALL">Semua Status</option>
-                {STUDENT_STATUSES.map((status) => (
-                  <option key={status} value={status}>
-                    {status}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
+        {activeModule === 'pemberitahuan' && (
+          <PemberitahuanModule
+            announcements={announcements}
+            senderName={effectiveProfile.nama}
+            onCreate={handleCreateAnnouncement}
+            onDelete={handleDeleteAnnouncement}
+          />
+        )}
 
-          {loadError && (
-            <div
-              role="alert"
-              className="m-4 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
-            >
-              {loadError}
-            </div>
-          )}
+        {activeModule === 'pengaturan' && (
+          <PengaturanModule
+            key={`${effectiveProfile.uid}-${effectiveProfile.nama}-${effectiveProfile.role}-${effectiveProfile.geminiApiKey}`}
+            profile={effectiveProfile}
+            theme={theme}
+            onToggleTheme={handleToggleTheme}
+            onSaveProfile={handleSaveProfile}
+          />
+        )}
 
-          {loadingStudents ? (
-            <div className="flex items-center justify-center gap-3 py-16 text-sm text-[var(--color-ink-muted)]">
-              <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-brand)] border-t-transparent" />
-              Mengambil data siswa dari Firestore...
-            </div>
-          ) : filteredStudents.length === 0 ? (
-            <div className="flex flex-col items-center justify-center px-4 py-16 text-center">
-              <div className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--color-surface-muted)] text-[var(--color-ink-subtle)]">
-                <Users className="h-6 w-6" aria-hidden="true" />
-              </div>
-              <h2 className="mt-4 text-base font-semibold text-[var(--color-ink)]">
-                {students.length === 0
-                  ? 'Belum ada data siswa'
-                  : 'Tidak ada data yang cocok'}
-              </h2>
-              <p className="mt-1 max-w-sm text-sm text-[var(--color-ink-muted)]">
-                {students.length === 0
-                  ? 'Mulai tambahkan data siswa pertama Anda menggunakan tombol Tambah Siswa.'
-                  : 'Coba ubah kata kunci pencarian atau filter kelas dan status.'}
-              </p>
-            </div>
-          ) : (
-            <>
-              <div className="hidden overflow-x-auto md:block">
-                <table className="w-full border-collapse text-left text-sm">
-                  <thead>
-                    <tr className="border-b border-[var(--color-line)] bg-[var(--color-canvas)]/60 text-xs font-semibold tracking-wide text-[var(--color-ink-subtle)] uppercase">
-                      <th className="px-4 py-3">NIS</th>
-                      <th className="px-4 py-3">Nama Siswa</th>
-                      <th className="px-4 py-3">Kelas</th>
-                      <th className="px-4 py-3">L/P</th>
-                      <th className="px-4 py-3">Orang Tua / Kontak</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--color-line)]">
-                    {filteredStudents.map((student) => (
-                      <tr
-                        key={student.id}
-                        className="transition-colors hover:bg-[var(--color-canvas)]/50"
-                      >
-                        <td className="font-mono-num whitespace-nowrap px-4 py-3.5 text-xs font-medium text-[var(--color-ink-muted)]">
-                          {student.nis}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <div className="font-semibold text-[var(--color-ink)]">
-                            {student.nama}
-                          </div>
-                          <div className="mt-0.5 text-xs text-[var(--color-ink-subtle)]">
-                            Lahir: {formatIndonesianDate(student.tanggalLahir)}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 font-medium text-[var(--color-ink)]">
-                          {student.kelas}
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 text-[var(--color-ink-muted)]">
-                          {student.jenisKelamin}
-                        </td>
-                        <td className="px-4 py-3.5">
-                          <div className="text-[var(--color-ink)]">
-                            {student.namaWali || '—'}
-                          </div>
-                          <div className="font-mono-num mt-0.5 text-xs text-[var(--color-ink-subtle)]">
-                            {student.telepon || '—'}
-                          </div>
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3.5">
-                          <StatusBadge status={student.status} />
-                        </td>
-                        <td className="whitespace-nowrap px-4 py-3.5 text-right">
-                          <div className="inline-flex items-center gap-1">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingStudent(student)
-                                setFormOpen(true)
-                              }}
-                              aria-label={`Edit ${student.nama}`}
-                              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] transition hover:bg-[var(--color-surface-muted)] hover:text-[var(--color-brand)]"
-                            >
-                              <Pencil className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeletingTarget(student)}
-                              aria-label={`Hapus ${student.nama}`}
-                              className="rounded-lg p-1.5 text-[var(--color-ink-muted)] transition hover:bg-rose-50 hover:text-rose-700"
-                            >
-                              <Trash2 className="h-4 w-4" aria-hidden="true" />
-                            </button>
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              <div className="divide-y divide-[var(--color-line)] md:hidden">
-                {filteredStudents.map((student) => (
-                  <article key={student.id} className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-mono-num text-xs text-[var(--color-ink-subtle)]">
-                          NIS {student.nis} · {student.kelas} · {student.jenisKelamin}
-                        </p>
-                        <h3 className="mt-0.5 font-semibold text-[var(--color-ink)]">
-                          {student.nama}
-                        </h3>
-                      </div>
-                      <StatusBadge status={student.status} />
-                    </div>
-                    <div className="mt-2.5 space-y-0.5 text-xs text-[var(--color-ink-muted)]">
-                      <p>Wali: {student.namaWali || '—'}</p>
-                      <p className="font-mono-num">Telp: {student.telepon || '—'}</p>
-                    </div>
-                    <div className="mt-3 flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingStudent(student)
-                          setFormOpen(true)
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] px-3 py-1.5 text-xs font-medium text-[var(--color-ink)]"
-                      >
-                        <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeletingTarget(student)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-medium text-rose-700"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                        Hapus
-                      </button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-            </>
-          )}
-
-          <div className="flex items-center justify-between border-t border-[var(--color-line)] px-4 py-3 text-xs text-[var(--color-ink-subtle)]">
-            <span>
-              Menampilkan{' '}
-              <strong className="font-mono-num text-[var(--color-ink)]">
-                {filteredStudents.length}
-              </strong>{' '}
-              dari{' '}
-              <strong className="font-mono-num text-[var(--color-ink)]">
-                {students.length}
-              </strong>{' '}
-              siswa
-            </span>
-            <span>Cloudflare Pages + Firebase</span>
-          </div>
-        </section>
+        {activeModule === 'panduan' && (
+          <PanduanModule onBack={() => setActiveModule('beranda')} />
+        )}
       </main>
 
       {formOpen && (
@@ -551,17 +615,17 @@ export default function App() {
         student={deletingTarget}
         deleting={deletingBusy}
         onCancel={() => setDeletingTarget(null)}
-        onConfirm={handleConfirmDelete}
+        onConfirm={handleConfirmDeleteStudent}
       />
 
       {toast && (
         <div
           role="status"
           aria-live="polite"
-          className={`animate-fade-in fixed right-4 bottom-4 z-50 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
+          className={`no-print animate-fade-in fixed right-4 bottom-4 z-50 rounded-xl border px-4 py-3 text-sm font-medium shadow-lg ${
             toast.tone === 'error'
-              ? 'border-rose-200 bg-rose-50 text-rose-900'
-              : 'border-emerald-200 bg-emerald-900 text-white'
+              ? 'border-rose-300 bg-rose-50 text-rose-900'
+              : 'border-emerald-700 bg-emerald-950 text-emerald-50'
           }`}
         >
           {toast.text}

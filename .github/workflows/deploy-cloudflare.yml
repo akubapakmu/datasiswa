@@ -1,4 +1,4 @@
-name: Deploy ke Cloudflare Pages & Firebase
+name: Deploy MuriaEdu ke Cloudflare Pages & Firebase
 
 on:
   push:
@@ -22,7 +22,7 @@ jobs:
       deployments: write
 
     env:
-      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT || 'datasiswa' }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ secrets.CLOUDFLARE_PAGES_PROJECT || vars.CLOUDFLARE_PAGES_PROJECT || 'muriaedu' }}
 
     steps:
       - name: Checkout repository
