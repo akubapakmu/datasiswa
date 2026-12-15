@@ -1,6 +1,7 @@
 export type MuriaModule =
   | 'beranda'
   | 'administrasi'
+  | 'kurikulum'
   | 'rpm'
   | 'bank-soal'
   | 'penilaian'

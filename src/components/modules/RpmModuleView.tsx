@@ -6,6 +6,7 @@ import type { RpmModule, RpmModuleInput } from '../../types/muria'
 interface RpmModuleViewProps {
   modules: RpmModule[]
   geminiApiKey: string
+  initialDraft?: Partial<RpmModuleInput> | null
   onCreate: (input: RpmModuleInput) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onNotify: (text: string, tone?: 'success' | 'error') => void
@@ -14,9 +15,9 @@ interface RpmModuleViewProps {
 const EMPTY_RPM: RpmModuleInput = {
   judul: '',
   mapel: '',
-  fase: 'Fase E',
-  kelas: 'X',
-  alokasiWaktu: '2 x 45 menit',
+  fase: 'Fase A',
+  kelas: '1',
+  alokasiWaktu: '2 x 35 menit',
   capaianPembelajaran: '',
   tujuanPembelajaran: '',
   langkahKegiatan: '',
@@ -26,11 +27,15 @@ const EMPTY_RPM: RpmModuleInput = {
 export function RpmModuleView({
   modules,
   geminiApiKey,
+  initialDraft,
   onCreate,
   onDelete,
   onNotify,
 }: RpmModuleViewProps) {
-  const [form, setForm] = useState<RpmModuleInput>(EMPTY_RPM)
+  const [form, setForm] = useState<RpmModuleInput>(() => ({
+    ...EMPTY_RPM,
+    ...initialDraft,
+  }))
   const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [selected, setSelected] = useState<RpmModule | null>(null)

@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   FileSpreadsheet,
   FolderKanban,
+  Layers,
   Quote,
   Settings,
   Sparkles,
@@ -39,6 +40,13 @@ const PORTAL_CARDS: Array<{
     subtitle: 'Data induk siswa, absensi harian, dan jurnal mengajar kelas.',
     accentClass: 'bg-sky-500/15 text-sky-600 dark:text-sky-400',
     icon: FolderKanban,
+  },
+  {
+    id: 'kurikulum',
+    title: 'Kurikulum CP / TP / ATP',
+    subtitle: '581 topik CP, TP, ATP, alokasi JP Prota/Promes, & libur nasional.',
+    accentClass: 'bg-teal-500/15 text-teal-600 dark:text-teal-400',
+    icon: Layers,
   },
   {
     id: 'rpm',
@@ -170,7 +178,7 @@ export function PortalHub({
               Modul Portal MuriaEdu
             </h2>
             <span className="font-mono-num text-xs text-[var(--color-ink-subtle)]">
-              6 Modul Aktif
+              7 Modul Aktif
             </span>
           </div>
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">

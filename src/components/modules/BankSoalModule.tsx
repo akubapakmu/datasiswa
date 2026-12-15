@@ -13,6 +13,7 @@ import {
 interface BankSoalModuleProps {
   questions: QuestionItem[]
   geminiApiKey: string
+  initialSeed?: { mapel: string; kelas: string; topik: string } | null
   onCreate: (input: QuestionInput) => Promise<void>
   onDelete: (id: string) => Promise<void>
   onNotify: (text: string, tone?: 'success' | 'error') => void
@@ -35,12 +36,17 @@ const EMPTY_QUESTION: QuestionInput = {
 export function BankSoalModule({
   questions,
   geminiApiKey,
+  initialSeed,
   onCreate,
   onDelete,
   onNotify,
 }: BankSoalModuleProps) {
-  const [form, setForm] = useState<QuestionInput>(EMPTY_QUESTION)
-  const [aiTopic, setAiTopic] = useState('')
+  const [form, setForm] = useState<QuestionInput>(() => ({
+    ...EMPTY_QUESTION,
+    mapel: initialSeed?.mapel ?? '',
+    kelas: initialSeed?.kelas ?? '',
+  }))
+  const [aiTopic, setAiTopic] = useState(() => initialSeed?.topik ?? '')
   const [generating, setGenerating] = useState(false)
   const [saving, setSaving] = useState(false)
   const [showAnswers, setShowAnswers] = useState(true)

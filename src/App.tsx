@@ -6,6 +6,7 @@ import {
   ClipboardCheck,
   FolderKanban,
   Home,
+  Layers,
   LogOut,
   Moon,
   Settings,
@@ -21,6 +22,7 @@ import { SetupGuideScreen } from './components/SetupGuideScreen'
 import { StudentFormModal } from './components/StudentFormModal'
 import { AdministrasiModule } from './components/modules/AdministrasiModule'
 import { BankSoalModule } from './components/modules/BankSoalModule'
+import { KurikulumModule } from './components/modules/KurikulumModule'
 import { PanduanModule } from './components/modules/PanduanModule'
 import { PemberitahuanModule } from './components/modules/PemberitahuanModule'
 import { PengaturanModule } from './components/modules/PengaturanModule'
@@ -54,6 +56,7 @@ import {
   subscribeStudents,
   updateStudent,
 } from './services/students'
+import type { KurikulumItem } from './types/kurikulum'
 import type {
   AnnouncementInput,
   AnnouncementItem,
@@ -86,6 +89,7 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'beranda', label: 'Beranda', icon: Home },
   { id: 'administrasi', label: 'Administrasi', icon: FolderKanban },
+  { id: 'kurikulum', label: 'Kurikulum', icon: Layers },
   { id: 'rpm', label: 'RPM', icon: Sparkles },
   { id: 'bank-soal', label: 'Bank Soal', icon: BookMarked },
   { id: 'penilaian', label: 'Penilaian', icon: ClipboardCheck },
@@ -126,6 +130,15 @@ export default function App() {
   const [savingStudent, setSavingStudent] = useState(false)
   const [deletingTarget, setDeletingTarget] = useState<Student | null>(null)
   const [deletingBusy, setDeletingBusy] = useState(false)
+
+  const [rpmDraftSeed, setRpmDraftSeed] = useState<{
+    key: number
+    draft: Partial<RpmModuleInput>
+  } | null>(null)
+  const [soalSeed, setSoalSeed] = useState<{
+    key: number
+    seed: { mapel: string; kelas: string; topik: string }
+  } | null>(null)
 
   const [toast, setToast] = useState<ToastMessage | null>(null)
 
@@ -544,10 +557,49 @@ export default function App() {
           />
         )}
 
+        {activeModule === 'kurikulum' && (
+          <KurikulumModule
+            onSendToRpm={(item: KurikulumItem) => {
+              const tpText = (item.Data_Tujuan?.tujuan_pembelajaran ?? [])
+                .map((tp, i) => `${i + 1}. ${tp}`)
+                .join('\n')
+              const jp = item.Data_ATP?.alokasi_jp
+              setRpmDraftSeed({
+                key: Date.now(),
+                draft: {
+                  judul: item['Materi Pokok'],
+                  mapel: item['Mata Pelajaran'],
+                  fase: `Fase ${item.Fase}`,
+                  kelas: String(item.Kelas),
+                  alokasiWaktu: jp ? `${jp} JP (35 menit/JP)` : '2 x 35 menit',
+                  capaianPembelajaran: item['Capaian Pembelajaran'] ?? '',
+                  tujuanPembelajaran: tpText,
+                },
+              })
+              setActiveModule('rpm')
+              showToast(`CP & TP "${item['Materi Pokok']}" dimuat ke Generator RPM.`)
+            }}
+            onSendToBankSoal={(item: KurikulumItem) => {
+              setSoalSeed({
+                key: Date.now(),
+                seed: {
+                  mapel: item['Mata Pelajaran'],
+                  kelas: `Kelas ${item.Kelas}`,
+                  topik: item['Materi Pokok'],
+                },
+              })
+              setActiveModule('bank-soal')
+              showToast(`Topik "${item['Materi Pokok']}" dimuat ke Bank Soal.`)
+            }}
+          />
+        )}
+
         {activeModule === 'rpm' && (
           <RpmModuleView
+            key={rpmDraftSeed?.key ?? 0}
             modules={rpmModules}
             geminiApiKey={effectiveProfile.geminiApiKey}
+            initialDraft={rpmDraftSeed?.draft ?? null}
             onCreate={handleCreateRpm}
             onDelete={handleDeleteRpm}
             onNotify={showToast}
@@ -556,8 +608,10 @@ export default function App() {
 
         {activeModule === 'bank-soal' && (
           <BankSoalModule
+            key={soalSeed?.key ?? 0}
             questions={questions}
             geminiApiKey={effectiveProfile.geminiApiKey}
+            initialSeed={soalSeed?.seed ?? null}
             onCreate={handleCreateQuestion}
             onDelete={handleDeleteQuestion}
             onNotify={showToast}
