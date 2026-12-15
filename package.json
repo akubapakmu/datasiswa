@@ -7,10 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview",
-    "cf:dev": "wrangler pages dev dist",
-    "cf:deploy": "npm run build && wrangler pages deploy dist --project-name=datasiswa",
-    "firebase:rules": "firebase deploy --only firestore:rules,firestore:indexes"
+    "preview": "vite preview"
   },
   "dependencies": {
     "firebase": "^13.5.1",

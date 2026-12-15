@@ -1,4 +1,4 @@
-name: Deploy ke Cloudflare Pages
+name: Deploy ke Cloudflare Pages & Firebase
 
 on:
   push:
@@ -10,11 +10,11 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: cloudflare-pages-${{ github.ref }}
+  group: deploy-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
+  deploy-cloudflare:
     name: Build & Deploy Cloudflare Pages
     runs-on: ubuntu-latest
     permissions:
@@ -91,3 +91,48 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist --project-name=${{ env.CLOUDFLARE_PAGES_PROJECT }} --branch=${{ github.head_ref }}
+
+  deploy-firebase-firestore:
+    name: Deploy Firestore Rules & Indexes
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check Firebase service account secret
+        id: fb-check
+        env:
+          FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FB_PROJECT: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          if [ -z "$FB_SA" ] || [ -z "$FB_PROJECT" ]; then
+            echo "::notice::Melewati auto-deploy Firestore rules/indexes karena secret FIREBASE_SERVICE_ACCOUNT atau VITE_FIREBASE_PROJECT_ID belum diisi."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Setup Node.js
+        if: steps.fb-check.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Deploy Firestore rules & indexes to Firebase
+        if: steps.fb-check.outputs.ready == 'true'
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          VITE_FIREBASE_PROJECT_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+        run: |
+          CRED_FILE="$(mktemp)"
+          trap 'rm -f "$CRED_FILE"' EXIT
+          printf '%s' "$FIREBASE_SERVICE_ACCOUNT" > "$CRED_FILE"
+          GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE" \
+            npx --yes firebase-tools deploy \
+              --only firestore:rules,firestore:indexes \
+              --project "$VITE_FIREBASE_PROJECT_ID" \
+              --non-interactive

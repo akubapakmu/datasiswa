@@ -1,15 +1,6 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app'
-import {
-  connectAuthEmulator,
-  getAuth,
-  GoogleAuthProvider,
-  type Auth,
-} from 'firebase/auth'
-import {
-  connectFirestoreEmulator,
-  getFirestore,
-  type Firestore,
-} from 'firebase/firestore'
+import { getAuth, GoogleAuthProvider, type Auth } from 'firebase/auth'
+import { getFirestore, type Firestore } from 'firebase/firestore'
 
 const REQUIRED_ENV_KEYS = [
   'VITE_FIREBASE_API_KEY',
@@ -48,11 +39,6 @@ if (isFirebaseConfigured) {
   db = getFirestore(app)
   googleProvider = new GoogleAuthProvider()
   googleProvider.setCustomParameters({ prompt: 'select_account' })
-
-  if (import.meta.env.VITE_USE_FIREBASE_EMULATOR === 'true') {
-    connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
-    connectFirestoreEmulator(db, '127.0.0.1', 8080)
-  }
 }
 
 export { app, auth, db, googleProvider }

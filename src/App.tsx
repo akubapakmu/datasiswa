@@ -6,7 +6,6 @@ import {
   Pencil,
   Plus,
   Search,
-  Settings,
   Trash2,
   Users,
 } from 'lucide-react'
@@ -17,12 +16,6 @@ import { SetupGuideScreen } from './components/SetupGuideScreen'
 import { StatusBadge } from './components/StatusBadge'
 import { StudentFormModal } from './components/StudentFormModal'
 import { auth, isFirebaseConfigured } from './lib/firebase'
-import {
-  createDemoStudent,
-  deleteDemoStudent,
-  loadDemoStudents,
-  updateDemoStudent,
-} from './services/demoStudents'
 import {
   createStudent,
   deleteStudent,
@@ -50,7 +43,6 @@ interface ToastMessage {
 export default function App() {
   const [user, setUser] = useState<User | null>(null)
   const [authReady, setAuthReady] = useState(!isFirebaseConfigured)
-  const [demoMode, setDemoMode] = useState(false)
 
   const [students, setStudents] = useState<Student[]>([])
   const [loadedUid, setLoadedUid] = useState<string | null>(null)
@@ -74,12 +66,6 @@ export default function App() {
 
   function showToast(text: string, tone: 'success' | 'error' = 'success') {
     setToast({ id: Date.now(), text, tone })
-  }
-
-  function handleEnterDemo() {
-    setStudents(loadDemoStudents())
-    setLoadError(null)
-    setDemoMode(true)
   }
 
   useEffect(() => {
@@ -151,15 +137,7 @@ export default function App() {
   async function handleSaveStudent(input: StudentInput) {
     setSavingStudent(true)
     try {
-      if (demoMode && !isFirebaseConfigured) {
-        if (editingStudent) {
-          setStudents((prev) => updateDemoStudent(prev, editingStudent.id, input))
-          showToast(`Data ${input.nama} berhasil diperbarui (Mode Demo).`)
-        } else {
-          setStudents((prev) => createDemoStudent(prev, input))
-          showToast(`Data ${input.nama} berhasil ditambahkan (Mode Demo).`)
-        }
-      } else if (editingStudent) {
+      if (editingStudent) {
         await updateStudent(editingStudent.id, input)
         showToast(`Data ${input.nama} berhasil diperbarui.`)
       } else {
@@ -179,13 +157,8 @@ export default function App() {
     if (!deletingTarget) return
     setDeletingBusy(true)
     try {
-      if (demoMode && !isFirebaseConfigured) {
-        setStudents((prev) => deleteDemoStudent(prev, deletingTarget.id))
-        showToast(`Data ${deletingTarget.nama} dihapus (Mode Demo).`)
-      } else {
-        await deleteStudent(deletingTarget.id)
-        showToast(`Data ${deletingTarget.nama} berhasil dihapus.`)
-      }
+      await deleteStudent(deletingTarget.id)
+      showToast(`Data ${deletingTarget.nama} berhasil dihapus.`)
       setDeletingTarget(null)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -214,11 +187,11 @@ export default function App() {
     )
   }
 
-  if (!isFirebaseConfigured && !demoMode) {
-    return <SetupGuideScreen onEnterDemo={handleEnterDemo} />
+  if (!isFirebaseConfigured) {
+    return <SetupGuideScreen />
   }
 
-  if (isFirebaseConfigured && !user) {
+  if (!user) {
     return <AuthView />
   }
 
@@ -233,15 +206,9 @@ export default function App() {
             <div>
               <div className="flex items-center gap-2">
                 <span className="text-base font-bold tracking-tight">DataSiswa</span>
-                {demoMode && !isFirebaseConfigured ? (
-                  <span className="rounded-md border border-amber-200 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                    Mode Demo Lokal
-                  </span>
-                ) : (
-                  <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
-                    Firestore Live
-                  </span>
-                )}
+                <span className="rounded-md border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-800">
+                  Firestore Live
+                </span>
               </div>
               <p className="hidden text-xs text-[var(--color-ink-subtle)] sm:block">
                 Sistem Induk &amp; Administrasi Siswa
@@ -250,32 +217,18 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-3">
-            {demoMode && !isFirebaseConfigured ? (
-              <button
-                id="back-to-setup-btn"
-                type="button"
-                onClick={() => setDemoMode(false)}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
-              >
-                <Settings className="h-3.5 w-3.5" aria-hidden="true" />
-                Panduan Setup Firebase
-              </button>
-            ) : (
-              <>
-                <span className="hidden text-xs text-[var(--color-ink-muted)] sm:inline">
-                  {user?.email ?? user?.displayName ?? 'Petugas'}
-                </span>
-                <button
-                  id="signout-btn"
-                  type="button"
-                  onClick={handleSignOut}
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
-                >
-                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  Keluar
-                </button>
-              </>
-            )}
+            <span className="hidden text-xs text-[var(--color-ink-muted)] sm:inline">
+              {user.email ?? user.displayName ?? 'Petugas'}
+            </span>
+            <button
+              id="signout-btn"
+              type="button"
+              onClick={handleSignOut}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] bg-white px-3 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
+            >
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              Keluar
+            </button>
           </div>
         </div>
       </header>
