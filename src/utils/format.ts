@@ -31,13 +31,13 @@ export function getFriendlyErrorMessage(error: unknown): string {
     case 'auth/popup-closed-by-user':
       return 'Proses masuk dengan Google dibatalkan.'
     case 'auth/operation-not-allowed':
-      return 'Metode login ini belum diaktifkan di Firebase Console (Authentication → Sign-in method).'
+      return 'Metode login ini sedang tidak aktif. Hubungi administrator sekolah.'
     case 'auth/unauthorized-domain':
-      return 'Domain ini belum didaftarkan di Firebase Console (Authentication → Settings → Authorized domains).'
+      return 'Alamat portal ini belum terotorisasi. Hubungi administrator.'
     case 'permission-denied':
-      return 'Akses ditolak oleh Firestore Security Rules. Pastikan Anda sudah login dan rules sudah di-deploy.'
+      return 'Akses ditolak. Pastikan akun Anda sudah disetujui oleh Super Admin.'
     case 'unavailable':
-      return 'Tidak dapat terhubung ke server Firebase. Periksa koneksi internet Anda.'
+      return 'Tidak dapat terhubung ke layanan. Periksa koneksi internet Anda.'
     default:
       if (error instanceof Error && error.message) {
         return error.message

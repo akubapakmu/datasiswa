@@ -1,0 +1,111 @@
+import {
+  Agreement01Icon,
+  ArchiveIcon,
+  ArrowLeft01Icon,
+  ArrowRight01Icon,
+  ArrowUpRight01Icon,
+  Award01Icon,
+  BookOpen01Icon,
+  Building02Icon,
+  Calendar03Icon,
+  Cancel01Icon,
+  ChartIncreaseIcon,
+  CheckmarkCircle01Icon,
+  CleaningBucketIcon,
+  ClipboardIcon,
+  Clock01Icon,
+  Delete02Icon,
+  Download01Icon,
+  Exchange01Icon,
+  File01Icon,
+  Folder01Icon,
+  Home01Icon,
+  Key01Icon,
+  Layers01Icon,
+  Logout01Icon,
+  Menu01Icon,
+  Message01Icon,
+  Moon02Icon,
+  Note01Icon,
+  Notification01Icon,
+  PencilEdit01Icon,
+  PlusSignIcon,
+  PrinterIcon,
+  Search01Icon,
+  Settings01Icon,
+  Shield01Icon,
+  SparklesIcon,
+  Sun01Icon,
+  UserCheck01Icon,
+  UserGroupIcon,
+  ViewIcon,
+  ViewOffIcon,
+  Wallet01Icon,
+} from '@hugeicons/core-free-icons'
+import { HugeiconsIcon, type IconSvgElement } from '@hugeicons/react'
+
+const ICON_MAP = {
+  home: Home01Icon,
+  folder: Folder01Icon,
+  book: BookOpen01Icon,
+  calendar: Calendar03Icon,
+  clock: Clock01Icon,
+  users: UserGroupIcon,
+  shield: Shield01Icon,
+  settings: Settings01Icon,
+  bell: Notification01Icon,
+  sparkles: SparklesIcon,
+  check: CheckmarkCircle01Icon,
+  search: Search01Icon,
+  plus: PlusSignIcon,
+  trash: Delete02Icon,
+  edit: PencilEdit01Icon,
+  download: Download01Icon,
+  printer: PrinterIcon,
+  sun: Sun01Icon,
+  moon: Moon02Icon,
+  logout: Logout01Icon,
+  menu: Menu01Icon,
+  close: Cancel01Icon,
+  arrowRight: ArrowRight01Icon,
+  arrowLeft: ArrowLeft01Icon,
+  arrowUpRight: ArrowUpRight01Icon,
+  wallet: Wallet01Icon,
+  award: Award01Icon,
+  note: Note01Icon,
+  building: Building02Icon,
+  layers: Layers01Icon,
+  clipboard: ClipboardIcon,
+  eye: ViewIcon,
+  eyeOff: ViewOffIcon,
+  key: Key01Icon,
+  exchange: Exchange01Icon,
+  trending: ChartIncreaseIcon,
+  archive: ArchiveIcon,
+  userCheck: UserCheck01Icon,
+  handshake: Agreement01Icon,
+  cleaning: CleaningBucketIcon,
+  file: File01Icon,
+  message: Message01Icon,
+} as const satisfies Record<string, IconSvgElement>
+
+export type IconName = keyof typeof ICON_MAP
+
+interface IconProps {
+  name: IconName
+  size?: number
+  className?: string
+  strokeWidth?: number
+}
+
+export function Icon({ name, size = 16, className, strokeWidth = 1.75 }: IconProps) {
+  return (
+    <HugeiconsIcon
+      icon={ICON_MAP[name]}
+      size={size}
+      strokeWidth={strokeWidth}
+      className={className}
+      aria-hidden="true"
+    />
+  )
+}

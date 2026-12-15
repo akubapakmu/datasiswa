@@ -327,7 +327,7 @@ export function AuthView({ onOpenGuide }: AuthViewProps) {
           <div className="mt-5 flex items-center justify-between border-t border-[var(--color-line)] pt-4 text-xs">
             <span className="flex items-center gap-1.5 text-[var(--color-ink-subtle)]">
               <ShieldCheck className="h-3.5 w-3.5 text-[var(--color-ink)]" aria-hidden="true" />
-              Cloudflare + Firebase
+              MuriaEdu · Kab. Kudus
             </span>
             <button
               id="open-public-guide-btn"

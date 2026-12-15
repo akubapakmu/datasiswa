@@ -159,7 +159,7 @@ export function PengaturanModule({
             Google Gemini API Key (Opsional — Generator RPM &amp; Bank Soal AI)
           </label>
           <p className="mb-2 text-xs text-[var(--color-ink-subtle)]">
-            Tersimpan pribadi pada dokumen profil akun Anda di Cloud Firestore.
+            Tersimpan pribadi pada profil akun Anda dan hanya dipakai saat fitur AI digunakan.
           </p>
           <div className="relative">
             <input

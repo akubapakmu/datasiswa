@@ -292,7 +292,7 @@ export function BankSoalModule({
         <section className="space-y-3 lg:col-span-7">
           {questions.length === 0 ? (
             <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-ink-muted)]">
-              Belum ada soal tersimpan di Firestore.
+              Belum ada butir soal tersimpan.
             </div>
           ) : (
             questions.map((item, idx) => (

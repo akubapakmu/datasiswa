@@ -105,6 +105,14 @@ service cloud.firestore {
       allow read, write: if isApprovedUser();
     }
 
+    match /class_schedules/{scheduleId} {
+      allow read, write: if isApprovedUser();
+    }
+
+    match /class_books/{bookEntryId} {
+      allow read, write: if isApprovedUser();
+    }
+
     match /rpm_modules/{moduleId} {
       allow read, write: if isApprovedUser();
     }
@@ -114,6 +122,10 @@ service cloud.firestore {
     }
 
     match /grades/{gradeId} {
+      allow read, write: if isApprovedUser();
+    }
+
+    match /formative_grades/{gradeId} {
       allow read, write: if isApprovedUser();
     }
 

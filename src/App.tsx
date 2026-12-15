@@ -1,23 +1,4 @@
 import { onAuthStateChanged, signOut, type User } from 'firebase/auth'
-import {
-  Bell,
-  BookMarked,
-  BookOpen,
-  Calendar,
-  ClipboardCheck,
-  Download,
-  FolderKanban,
-  Home,
-  Layers,
-  LogOut,
-  Menu,
-  Moon,
-  Settings,
-  Shield,
-  Sparkles,
-  Sun,
-  X,
-} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { AuthView } from './components/AuthView'
 import { DeleteConfirmModal } from './components/DeleteConfirmModal'
@@ -36,8 +17,22 @@ import { PengaturanModule } from './components/modules/PengaturanModule'
 import { PenilaianModule } from './components/modules/PenilaianModule'
 import { RpmModuleView } from './components/modules/RpmModuleView'
 import { SuperAdminModule } from './components/modules/SuperAdminModule'
+import { Icon, type IconName } from './components/ui/Icon'
+import { Button } from './components/ui/primitives'
 import { auth, isFirebaseConfigured } from './lib/firebase'
 import type { BeforeInstallPromptEvent } from './lib/pwa'
+import {
+  applyStudentPromotion,
+  createClassBookEntry,
+  createSchedule,
+  deleteClassBookEntry,
+  deleteFormativeGrade,
+  deleteSchedule,
+  saveFormativeGrade,
+  subscribeClassBooks,
+  subscribeFormativeGrades,
+  subscribeSchedules,
+} from './services/booksStore'
 import {
   claimInitialSuperAdmin,
   createAnnouncement,
@@ -74,6 +69,14 @@ import {
   subscribeStudents,
   updateStudent,
 } from './services/students'
+import type {
+  ClassBookEntry,
+  ClassBookEntryInput,
+  ClassSchedule,
+  ClassScheduleInput,
+  FormativeGradeInput,
+  FormativeGradeRecord,
+} from './types/books'
 import type { KurikulumItem } from './types/kurikulum'
 import type {
   AnnouncementInput,
@@ -97,7 +100,7 @@ import type {
   UserProfile,
   UserRole,
 } from './types/muria'
-import type { Student, StudentInput } from './types/student'
+import type { Student, StudentInput, StudentStatus } from './types/student'
 import { getFriendlyErrorMessage } from './utils/format'
 
 interface ToastMessage {
@@ -111,7 +114,7 @@ interface NavGroup {
   items: Array<{
     id: MuriaModule
     label: string
-    icon: typeof Home
+    icon: IconName
     adminOnly?: boolean
   }>
 }
@@ -119,37 +122,37 @@ interface NavGroup {
 const NAV_GROUPS: NavGroup[] = [
   {
     heading: 'Overview',
-    items: [{ id: 'beranda', label: 'Dashboard', icon: Home }],
+    items: [{ id: 'beranda', label: 'Ringkasan', icon: 'home' }],
   },
   {
     heading: 'Akademik',
     items: [
-      { id: 'administrasi', label: 'Administrasi Kelas', icon: FolderKanban },
-      { id: 'rpm', label: 'Generator RPM', icon: Sparkles },
-      { id: 'bank-soal', label: 'Bank Soal', icon: BookMarked },
-      { id: 'penilaian', label: 'Penilaian (SANDI)', icon: ClipboardCheck },
+      { id: 'administrasi', label: 'Administrasi Kelas', icon: 'folder' },
+      { id: 'rpm', label: 'Generator RPM', icon: 'sparkles' },
+      { id: 'bank-soal', label: 'Bank Soal', icon: 'book' },
+      { id: 'penilaian', label: 'Penilaian (SANDI)', icon: 'clipboard' },
     ],
   },
   {
     heading: 'Referensi',
     items: [
-      { id: 'kurikulum', label: 'Kurikulum CP/TP/ATP', icon: Layers },
-      { id: 'kalender', label: 'Kalender Pendidikan', icon: Calendar },
-      { id: 'pemberitahuan', label: 'Pemberitahuan', icon: Bell },
+      { id: 'kurikulum', label: 'Kurikulum CP/TP/ATP', icon: 'layers' },
+      { id: 'kalender', label: 'Kalender Pendidikan', icon: 'calendar' },
+      { id: 'pemberitahuan', label: 'Pemberitahuan', icon: 'bell' },
     ],
   },
   {
     heading: 'Sistem',
     items: [
-      { id: 'superadmin', label: 'Super Admin', icon: Shield, adminOnly: true },
-      { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
-      { id: 'panduan', label: 'Panduan', icon: BookOpen },
+      { id: 'superadmin', label: 'Super Admin', icon: 'shield', adminOnly: true },
+      { id: 'pengaturan', label: 'Pengaturan', icon: 'settings' },
+      { id: 'panduan', label: 'Panduan', icon: 'file' },
     ],
   },
 ]
 
 const MODULE_TITLES: Record<MuriaModule, string> = {
-  beranda: 'Overview',
+  beranda: 'Ringkasan',
   administrasi: 'Administrasi Kelas',
   kurikulum: 'Kurikulum CP / TP / ATP',
   kalender: 'Kalender Pendidikan',
@@ -157,9 +160,9 @@ const MODULE_TITLES: Record<MuriaModule, string> = {
   'bank-soal': 'Bank Soal',
   penilaian: 'Penilaian (SANDI)',
   pemberitahuan: 'Pemberitahuan',
-  superadmin: 'Super Admin Control Center',
-  pengaturan: 'Pengaturan Akun & Sekolah',
-  panduan: 'Panduan Interaktif',
+  superadmin: 'Super Admin',
+  pengaturan: 'Pengaturan',
+  panduan: 'Panduan',
 }
 
 function loadInitialTheme(): 'light' | 'dark' {
@@ -213,12 +216,15 @@ export default function App() {
 
   const [allUsers, setAllUsers] = useState<UserProfile[]>([])
   const [students, setStudents] = useState<Student[]>([])
+  const [schedules, setSchedules] = useState<ClassSchedule[]>([])
+  const [bookEntries, setBookEntries] = useState<ClassBookEntry[]>([])
   const [loadedUid, setLoadedUid] = useState<string | null>(null)
   const [attendance, setAttendance] = useState<AttendanceRecord[]>([])
   const [journals, setJournals] = useState<TeachingJournal[]>([])
   const [rpmModules, setRpmModules] = useState<RpmModule[]>([])
   const [questions, setQuestions] = useState<QuestionItem[]>([])
   const [grades, setGrades] = useState<GradeRecord[]>([])
+  const [formativeGrades, setFormativeGrades] = useState<FormativeGradeRecord[]>([])
   const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([])
   const [customKaldik, setCustomKaldik] = useState<CustomKaldikEvent[]>([])
 
@@ -269,12 +275,12 @@ export default function App() {
     })
   }
 
-  async function handleInstallPwa() {
+  async function handleInstallApp() {
     if (!installPrompt) return
     await installPrompt.prompt()
     const choice = await installPrompt.userChoice
     if (choice.outcome === 'accepted') {
-      showToast('MuriaEdu berhasil diinstal sebagai aplikasi PWA.')
+      showToast('MuriaEdu berhasil dipasang sebagai aplikasi.')
     }
     setInstallPrompt(null)
   }
@@ -311,11 +317,14 @@ export default function App() {
         setProfileReady(false)
         setAllUsers([])
         setStudents([])
+        setSchedules([])
+        setBookEntries([])
         setAttendance([])
         setJournals([])
         setRpmModules([])
         setQuestions([])
         setGrades([])
+        setFormativeGrades([])
         setAnnouncements([])
         setCustomKaldik([])
         setLoadedUid(null)
@@ -324,7 +333,6 @@ export default function App() {
     })
   }, [])
 
-  // Subscribe to bootstrap config & own user profile once signed in
   useEffect(() => {
     if (!isFirebaseConfigured || !user) return
 
@@ -359,7 +367,6 @@ export default function App() {
     }
   }, [user])
 
-  // Subscribe to school collections ONLY after account is approved
   useEffect(() => {
     if (!isFirebaseConfigured || !user || !isApproved) return
 
@@ -377,11 +384,14 @@ export default function App() {
         },
         handleErr,
       ),
+      subscribeSchedules(setSchedules, handleErr),
+      subscribeClassBooks(setBookEntries, handleErr),
       subscribeAttendance(setAttendance, handleErr),
       subscribeJournals(setJournals, handleErr),
       subscribeRpmModules(setRpmModules, handleErr),
       subscribeQuestions(setQuestions, handleErr),
       subscribeGrades(setGrades, handleErr),
+      subscribeFormativeGrades(setFormativeGrades, handleErr),
       subscribeAnnouncements(setAnnouncements, handleErr),
       subscribeCustomKaldikEvents(setCustomKaldik, handleErr),
     ]
@@ -489,7 +499,7 @@ export default function App() {
         showToast(`Data ${input.nama} berhasil diperbarui.`)
       } else {
         await createStudent(input, user?.uid)
-        showToast(`Data ${input.nama} berhasil disimpan ke Firestore.`)
+        showToast(`Data ${input.nama} berhasil disimpan.`)
       }
       setFormOpen(false)
       setEditingStudent(null)
@@ -514,6 +524,24 @@ export default function App() {
     }
   }
 
+  async function handleCreateSchedule(input: ClassScheduleInput) {
+    try {
+      await createSchedule(input, user?.uid)
+      showToast(`Jadwal ${input.mapel} (${input.hari}) disimpan.`)
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteSchedule(id: string) {
+    try {
+      await deleteSchedule(id)
+      showToast('Jadwal dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
   async function handleSaveAttendance(
     tanggal: string,
     kelas: string,
@@ -521,7 +549,7 @@ export default function App() {
   ) {
     try {
       await saveAttendance(tanggal, kelas, entries, user?.uid)
-      showToast(`Absensi kelas ${kelas} tanggal ${tanggal} tersimpan.`)
+      showToast(`Daftar hadir kelas ${kelas} tanggal ${tanggal} tersimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -540,6 +568,38 @@ export default function App() {
     try {
       await deleteJournal(id)
       showToast('Jurnal mengajar dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleCreateBookEntry(input: ClassBookEntryInput) {
+    try {
+      await createClassBookEntry(input, user?.uid)
+      showToast(`Catatan "${input.judul}" berhasil disimpan.`)
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteBookEntry(id: string) {
+    try {
+      await deleteClassBookEntry(id)
+      showToast('Catatan berhasil dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handlePromoteStudent(
+    studentId: string,
+    nextKelas: string,
+    nextStatus: StudentStatus,
+    logEntry: ClassBookEntryInput,
+  ) {
+    try {
+      await applyStudentPromotion(studentId, nextKelas, nextStatus, logEntry, user?.uid)
+      showToast('Kenaikan / kelulusan siswa berhasil ditetapkan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -584,7 +644,7 @@ export default function App() {
   async function handleSaveGrade(input: GradeInput) {
     try {
       await saveGrade(input, user?.uid)
-      showToast(`Nilai ${input.namaSiswa} (${input.mapel}) berhasil disimpan.`)
+      showToast(`Nilai sumatif ${input.namaSiswa} (${input.mapel}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -593,7 +653,25 @@ export default function App() {
   async function handleDeleteGrade(id: string) {
     try {
       await deleteGrade(id)
-      showToast('Rekap nilai dihapus.')
+      showToast('Nilai sumatif dihapus.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleSaveFormative(input: FormativeGradeInput) {
+    try {
+      await saveFormativeGrade(input, user?.uid)
+      showToast(`Nilai formatif ${input.targetKode} (${input.namaSiswa}) disimpan.`)
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
+  async function handleDeleteFormative(id: string) {
+    try {
+      await deleteFormativeGrade(id)
+      showToast('Nilai formatif dihapus.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
@@ -659,7 +737,7 @@ export default function App() {
       <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)] text-[var(--color-ink)]">
         <div className="flex items-center gap-3 text-xs font-medium text-[var(--color-ink-muted)]">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-ink)] border-t-transparent" />
-          Memuat MuriaEdu Console...
+          Memuat Portal MuriaEdu...
         </div>
       </div>
     )
@@ -703,17 +781,18 @@ export default function App() {
         <button type="button" onClick={() => selectModule('beranda')} className="text-left">
           <MuriaLogo size="sm" subtitle="Kabupaten Kudus" />
         </button>
-        <button
-          type="button"
+        <Button
+          variant="ghost"
+          size="icon"
           onClick={() => setMobileNavOpen(false)}
           aria-label="Tutup navigasi"
-          className="rounded-lg p-1 text-[var(--color-ink-subtle)] lg:hidden"
+          className="lg:hidden"
         >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+          <Icon name="close" size={16} />
+        </Button>
       </div>
 
-      <nav aria-label="Navigasi Console MuriaEdu" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      <nav aria-label="Navigasi Portal MuriaEdu" className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
         {NAV_GROUPS.map((group) => {
           const visibleItems = group.items.filter(
             (item) => !item.adminOnly || isSuperAdmin,
@@ -726,7 +805,6 @@ export default function App() {
               </p>
               <div className="space-y-0.5">
                 {visibleItems.map((item) => {
-                  const Icon = item.icon
                   const active = activeModule === item.id
                   return (
                     <button
@@ -741,7 +819,7 @@ export default function App() {
                       }`}
                     >
                       <span className="flex items-center gap-2.5">
-                        <Icon className="h-4 w-4" aria-hidden="true" />
+                        <Icon name={item.icon} size={15} />
                         {item.label}
                       </span>
                       {item.id === 'superadmin' && pendingUsersCount > 0 && (
@@ -780,12 +858,10 @@ export default function App() {
 
   return (
     <div className="flex min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)]">
-      {/* Desktop fixed console sidebar */}
       <aside className="no-print hidden w-60 shrink-0 border-r border-[var(--color-line)] lg:sticky lg:top-0 lg:block lg:h-screen">
         {sidebarContent}
       </aside>
 
-      {/* Mobile slide-over drawer */}
       {mobileNavOpen && (
         <div
           className="no-print fixed inset-0 z-50 flex bg-black/45 lg:hidden"
@@ -799,18 +875,18 @@ export default function App() {
         </div>
       )}
 
-      {/* Main console workspace */}
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-surface)]/95 px-4 backdrop-blur-xs sm:px-6">
           <div className="flex items-center gap-2.5">
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Buka menu navigasi"
-              className="rounded-lg border border-[var(--color-line)] p-1.5 text-[var(--color-ink)] lg:hidden"
+              className="lg:hidden"
             >
-              <Menu className="h-4 w-4" aria-hidden="true" />
-            </button>
+              <Icon name="menu" size={16} />
+            </Button>
             <div className="flex items-center gap-1.5 text-xs">
               <span className="hidden font-semibold text-[var(--color-ink-subtle)] sm:inline">
                 MuriaEdu
@@ -824,37 +900,28 @@ export default function App() {
 
           <div className="flex items-center gap-1.5 sm:gap-2">
             {installPrompt && (
-              <button
-                id="install-pwa-btn"
-                type="button"
-                onClick={() => void handleInstallPwa()}
-                className="btn-primary inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition"
-              >
-                <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                <span className="hidden sm:inline">Install PWA</span>
-              </button>
+              <Button id="install-app-btn" size="sm" onClick={() => void handleInstallApp()}>
+                <Icon name="download" size={14} />
+                <span className="hidden sm:inline">Pasang Aplikasi</span>
+              </Button>
             )}
-            <button
-              type="button"
+            <Button
+              variant="outline"
+              size="icon"
               onClick={handleToggleTheme}
               aria-label="Ganti tema terang atau gelap"
-              className="rounded-lg border border-[var(--color-line)] p-1.5 text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
             >
-              {theme === 'dark' ? (
-                <Sun className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Moon className="h-4 w-4" aria-hidden="true" />
-              )}
-            </button>
-            <button
+              <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
+            </Button>
+            <Button
               id="signout-btn"
-              type="button"
+              variant="outline"
+              size="sm"
               onClick={() => void handleSignOut()}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--color-line)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-ink)] transition hover:bg-[var(--color-surface-muted)]"
             >
-              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+              <Icon name="logout" size={14} />
               <span className="hidden sm:inline">Keluar</span>
-            </button>
+            </Button>
           </div>
         </header>
 
@@ -867,9 +934,11 @@ export default function App() {
                 students: students.length,
                 activeStudents: students.filter((s) => s.status === 'Aktif').length,
                 journals: journals.length,
+                bookEntries: bookEntries.length,
                 rpm: rpmModules.length,
                 questions: questions.length,
                 grades: grades.length,
+                formativeGrades: formativeGrades.length,
                 announcements: announcements.length,
                 pendingUsers: pendingUsersCount,
               }}
@@ -881,8 +950,10 @@ export default function App() {
           {activeModule === 'administrasi' && (
             <AdministrasiModule
               students={students}
+              schedules={schedules}
               attendance={attendance}
               journals={journals}
+              bookEntries={bookEntries}
               loadingStudents={loadingStudents}
               onAddStudent={() => {
                 setEditingStudent(null)
@@ -893,9 +964,14 @@ export default function App() {
                 setFormOpen(true)
               }}
               onDeleteStudent={setDeletingTarget}
+              onCreateSchedule={handleCreateSchedule}
+              onDeleteSchedule={handleDeleteSchedule}
               onSaveAttendance={handleSaveAttendance}
               onCreateJournal={handleCreateJournal}
               onDeleteJournal={handleDeleteJournal}
+              onCreateBookEntry={handleCreateBookEntry}
+              onDeleteBookEntry={handleDeleteBookEntry}
+              onPromoteStudent={handlePromoteStudent}
             />
           )}
 
@@ -972,8 +1048,11 @@ export default function App() {
             <PenilaianModule
               students={students}
               grades={grades}
+              formativeGrades={formativeGrades}
               onSaveGrade={handleSaveGrade}
               onDeleteGrade={handleDeleteGrade}
+              onSaveFormative={handleSaveFormative}
+              onDeleteFormative={handleDeleteFormative}
             />
           )}
 

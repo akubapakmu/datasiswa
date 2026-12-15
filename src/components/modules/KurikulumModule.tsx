@@ -12,7 +12,7 @@ import { loadKurikulumDataset, loadStrukturAlokasi } from '../../services/kuriku
 import type { KurikulumItem, StrukturAlokasiDataset } from '../../types/kurikulum'
 import { formatIndonesianDate } from '../../utils/format'
 
-type KurikulumTab = 'cp-tp-atp' | 'alokasi' | 'libur'
+type KurikulumTab = 'cp-tp-atp' | 'prota-promes' | 'alokasi' | 'libur'
 
 interface KurikulumModuleProps {
   onSendToRpm: (item: KurikulumItem) => void
@@ -134,6 +134,19 @@ export function KurikulumModule({
           >
             <Layers className="h-3.5 w-3.5" aria-hidden="true" />
             CP / TP / ATP
+          </button>
+          <button
+            id="kurikulum-tab-prota"
+            type="button"
+            onClick={() => setTab('prota-promes')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              tab === 'prota-promes'
+                ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]'
+                : 'text-[var(--color-ink-muted)] hover:text-[var(--color-ink)]'
+            }`}
+          >
+            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+            Prota &amp; Promes
           </button>
           <button
             id="kurikulum-tab-alokasi"
@@ -375,6 +388,117 @@ export function KurikulumModule({
                 })}
               </div>
             </div>
+          )}
+
+          {tab === 'prota-promes' && alokasi && (
+            <section className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4">
+                <div className="text-xs text-[var(--color-ink-muted)]">
+                  Distribusi Program Tahunan (Prota) &amp; Program Semester (Promes) per
+                  mata pelajaran.
+                </div>
+                <div className="flex items-center gap-2">
+                  <select
+                    aria-label="Filter kelas Prota Promes"
+                    value={alokasiKelas}
+                    onChange={(e) => setAlokasiKelas(e.target.value)}
+                    className="rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] outline-none"
+                  >
+                    <option value="ALL">Semua Kelas (1–6)</option>
+                    {[1, 2, 3, 4, 5, 6].map((k) => (
+                      <option key={k} value={String(k)}>
+                        Kelas {k}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => window.print()}
+                    className="no-print rounded-lg border border-[var(--color-line)] px-3 py-1.5 text-xs font-semibold text-[var(--color-ink)] hover:bg-[var(--color-surface-muted)]"
+                  >
+                    Cetak
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {filteredAlokasi.map((row, idx) => {
+                  const sem1 = row.distribusi_topik?.semester_1 ?? []
+                  const sem2 = row.distribusi_topik?.semester_2 ?? []
+                  return (
+                    <article
+                      key={`prota-${row.kelas}-${row.mata_pelajaran}-${idx}`}
+                      className="rounded-xl border border-[var(--color-line)] bg-[var(--color-surface)] p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-line)] pb-2.5">
+                        <div>
+                          <h2 className="text-sm font-bold text-[var(--color-ink)]">
+                            {row.mata_pelajaran} — Kelas {row.kelas} (Fase {row.fase})
+                          </h2>
+                          <p className="font-mono-num text-[11px] text-[var(--color-ink-subtle)]">
+                            {row.jp_per_minggu} JP/minggu · Total {row.jp_per_tahun} JP/tahun
+                          </p>
+                        </div>
+                        <span className="rounded border border-[var(--color-line)] bg-[var(--color-surface-muted)] px-2 py-0.5 text-[11px] font-medium">
+                          {row.status}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
+                        <div>
+                          <p className="mb-1.5 text-[11px] font-bold tracking-wide text-[var(--color-ink-subtle)] uppercase">
+                            Semester 1 ({row.semester_1?.jp ?? 0} JP ·{' '}
+                            {row.semester_1?.minggu_efektif ?? 18} Mg)
+                          </p>
+                          {sem1.length === 0 ? (
+                            <p className="text-xs text-[var(--color-ink-subtle)]">
+                              Mengacu daftar ATP Semester Ganjil pada tab CP / TP / ATP.
+                            </p>
+                          ) : (
+                            <ol className="list-decimal space-y-1 pl-4 text-xs text-[var(--color-ink-muted)]">
+                              {sem1.map((t) => (
+                                <li key={`${t.urutan}-${t.materi_pokok}`}>
+                                  <span className="font-medium text-[var(--color-ink)]">
+                                    {t.materi_pokok}
+                                  </span>{' '}
+                                  <span className="font-mono-num text-[11px]">
+                                    ({t.jp} JP)
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </div>
+                        <div>
+                          <p className="mb-1.5 text-[11px] font-bold tracking-wide text-[var(--color-ink-subtle)] uppercase">
+                            Semester 2 ({row.semester_2?.jp ?? 0} JP ·{' '}
+                            {row.semester_2?.minggu_efektif ?? 18} Mg)
+                          </p>
+                          {sem2.length === 0 ? (
+                            <p className="text-xs text-[var(--color-ink-subtle)]">
+                              Mengacu daftar ATP Semester Genap pada tab CP / TP / ATP.
+                            </p>
+                          ) : (
+                            <ol className="list-decimal space-y-1 pl-4 text-xs text-[var(--color-ink-muted)]">
+                              {sem2.map((t) => (
+                                <li key={`${t.urutan}-${t.materi_pokok}`}>
+                                  <span className="font-medium text-[var(--color-ink)]">
+                                    {t.materi_pokok}
+                                  </span>{' '}
+                                  <span className="font-mono-num text-[11px]">
+                                    ({t.jp} JP)
+                                  </span>
+                                </li>
+                              ))}
+                            </ol>
+                          )}
+                        </div>
+                      </div>
+                    </article>
+                  )
+                })}
+              </div>
+            </section>
           )}
 
           {tab === 'alokasi' && alokasi && (

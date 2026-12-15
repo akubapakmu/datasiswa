@@ -87,8 +87,8 @@ export function RpmModuleView({
             Generator RPM (Modul Ajar)
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
-            Susun Rencana Pembelajaran Mendalam secara manual atau berbantuan Gemini AI,
-            tersimpan otomatis di Firestore.
+            Susun Rencana Pembelajaran Mendalam secara manual atau berbantuan AI,
+            tersimpan otomatis dan siap cetak.
           </p>
         </div>
         {selected && (
@@ -320,7 +320,7 @@ export function RpmModuleView({
           <div className="no-print space-y-3">
             {modules.length === 0 ? (
               <div className="rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] p-10 text-center text-sm text-[var(--color-ink-muted)]">
-                Belum ada Modul Ajar / RPM tersimpan di Firestore.
+                Belum ada Modul Ajar / RPM tersimpan.
               </div>
             ) : (
               modules.map((item) => (

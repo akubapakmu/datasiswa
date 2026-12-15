@@ -144,7 +144,7 @@ export function KalenderModule({
           </h1>
           <p className="mt-1 text-sm text-[var(--color-ink-muted)]">
             Hari libur nasional SKB 3 Menteri, agenda semester, dan kegiatan sekolah
-            tersinkron di Firestore.
+            tersimpan otomatis di portal.
           </p>
         </div>
 
@@ -360,7 +360,7 @@ export function KalenderModule({
               className="btn-primary inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-semibold transition disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              {saving ? 'Menyimpan...' : 'Simpan ke Kaldik Firestore'}
+              {saving ? 'Menyimpan...' : 'Simpan Agenda Kaldik'}
             </button>
           </form>
 
