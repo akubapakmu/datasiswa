@@ -18,8 +18,7 @@ export const missingFirebaseEnvKeys = REQUIRED_ENV_KEYS.filter((key) => {
 
 export const isFirebaseConfigured = missingFirebaseEnvKeys.length === 0
 
-export const FIRESTORE_DATABASE_ID =
-  String(import.meta.env.VITE_FIREBASE_DATABASE_ID || '').trim() || 'muriaedu'
+const customDatabaseId = String(import.meta.env.VITE_FIREBASE_DATABASE_ID || '').trim()
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -39,7 +38,7 @@ let googleProvider: GoogleAuthProvider | null = null
 if (isFirebaseConfigured) {
   app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig)
   auth = getAuth(app)
-  db = getFirestore(app, FIRESTORE_DATABASE_ID)
+  db = customDatabaseId ? getFirestore(app, customDatabaseId) : getFirestore(app)
   googleProvider = new GoogleAuthProvider()
   googleProvider.setCustomParameters({ prompt: 'select_account' })
 }
