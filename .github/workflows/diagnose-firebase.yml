@@ -1,0 +1,47 @@
+name: Diagnose Firebase secrets
+
+on:
+  workflow_dispatch:
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Compare project IDs & list Firestore databases (no secret values printed)
+        env:
+          FB_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          P_ID: ${{ secrets.VITE_FIREBASE_PROJECT_ID }}
+          AUTH_DOMAIN: ${{ secrets.VITE_FIREBASE_AUTH_DOMAIN }}
+          BUCKET: ${{ secrets.VITE_FIREBASE_STORAGE_BUCKET }}
+          API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
+          APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
+          SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+        run: |
+          CRED_FILE="$(mktemp)"; trap 'rm -f "$CRED_FILE"' EXIT
+          printf '%s' "$FB_SA" > "$CRED_FILE"
+          export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
+
+          SA_PROJECT=$(node -e 'try{const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(j.project_id||"")}catch(e){process.stdout.write("")}' "$CRED_FILE")
+          echo "== Secret presence =="
+          for v in FB_SA P_ID AUTH_DOMAIN BUCKET API_KEY APP_ID SENDER_ID; do
+            if [ -n "${!v}" ]; then echo "$v: set"; else echo "$v: MISSING"; fi
+          done
+          echo "== Consistency =="
+          [ -n "$SA_PROJECT" ] && echo "Service account JSON: valid" || echo "Service account JSON: INVALID / no project_id"
+          [ "$SA_PROJECT" = "$P_ID" ] && echo "SA project == VITE_FIREBASE_PROJECT_ID: YES" || echo "SA project == VITE_FIREBASE_PROJECT_ID: NO (SA project: $SA_PROJECT)"
+          case "$AUTH_DOMAIN" in "$P_ID".*) echo "AUTH_DOMAIN matches project: YES";; *) echo "AUTH_DOMAIN matches project: NO";; esac
+          case "$BUCKET" in "$P_ID".*) echo "STORAGE_BUCKET matches project: YES";; *) echo "STORAGE_BUCKET matches project: NO";; esac
+          case "$APP_ID" in *":$SENDER_ID:"*) echo "APP_ID matches MESSAGING_SENDER_ID: YES";; *) echo "APP_ID matches MESSAGING_SENDER_ID: NO";; esac
+
+          echo "== Firestore databases in VITE_FIREBASE_PROJECT_ID =="
+          npx --yes firebase-tools firestore:databases:list --project "$P_ID" --non-interactive || true
+          if [ -n "$SA_PROJECT" ] && [ "$SA_PROJECT" != "$P_ID" ]; then
+            echo "== Firestore databases in service account project =="
+            npx --yes firebase-tools firestore:databases:list --project "$SA_PROJECT" --non-interactive || true
+          fi
