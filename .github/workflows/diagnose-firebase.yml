@@ -2,6 +2,11 @@ name: Diagnose Firebase secrets
 
 on:
   workflow_dispatch:
+    inputs:
+      pubkey:
+        description: "Optional base64 PEM RSA public key. If set, the muriaedu web SDK config is fetched and printed ENCRYPTED with this key."
+        required: false
+        default: ""
 
 jobs:
   diagnose:
@@ -22,26 +27,59 @@ jobs:
           API_KEY: ${{ secrets.VITE_FIREBASE_API_KEY }}
           APP_ID: ${{ secrets.VITE_FIREBASE_APP_ID }}
           SENDER_ID: ${{ secrets.VITE_FIREBASE_MESSAGING_SENDER_ID }}
+          MEASUREMENT_ID: ${{ secrets.VITE_FIREBASE_MEASUREMENT_ID }}
+          PUBKEY_B64: ${{ inputs.pubkey }}
         run: |
-          CRED_FILE="$(mktemp)"; trap 'rm -f "$CRED_FILE"' EXIT
+          CRED_FILE="$(mktemp)"; WORK="$(mktemp -d)"; trap 'rm -rf "$CRED_FILE" "$WORK"' EXIT
           printf '%s' "$FB_SA" > "$CRED_FILE"
           export GOOGLE_APPLICATION_CREDENTIALS="$CRED_FILE"
+          FB="npx --yes firebase-tools"
 
           SA_PROJECT=$(node -e 'try{const j=JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"));process.stdout.write(j.project_id||"")}catch(e){process.stdout.write("")}' "$CRED_FILE")
           echo "== Secret presence =="
-          for v in FB_SA P_ID AUTH_DOMAIN BUCKET API_KEY APP_ID SENDER_ID; do
+          for v in FB_SA P_ID AUTH_DOMAIN BUCKET API_KEY APP_ID SENDER_ID MEASUREMENT_ID; do
             if [ -n "${!v}" ]; then echo "$v: set"; else echo "$v: MISSING"; fi
           done
           echo "== Consistency =="
-          [ -n "$SA_PROJECT" ] && echo "Service account JSON: valid" || echo "Service account JSON: INVALID / no project_id"
-          [ "$SA_PROJECT" = "$P_ID" ] && echo "SA project == VITE_FIREBASE_PROJECT_ID: YES" || echo "SA project == VITE_FIREBASE_PROJECT_ID: NO (SA project: $SA_PROJECT)"
+          [ -n "$SA_PROJECT" ] && echo "Service account JSON: valid (project: $SA_PROJECT)" || echo "Service account JSON: INVALID / no project_id"
+          [ "$SA_PROJECT" = "$P_ID" ] && echo "SA project == VITE_FIREBASE_PROJECT_ID: YES" || echo "SA project == VITE_FIREBASE_PROJECT_ID: NO"
           case "$AUTH_DOMAIN" in "$P_ID".*) echo "AUTH_DOMAIN matches project: YES";; *) echo "AUTH_DOMAIN matches project: NO";; esac
           case "$BUCKET" in "$P_ID".*) echo "STORAGE_BUCKET matches project: YES";; *) echo "STORAGE_BUCKET matches project: NO";; esac
           case "$APP_ID" in *":$SENDER_ID:"*) echo "APP_ID matches MESSAGING_SENDER_ID: YES";; *) echo "APP_ID matches MESSAGING_SENDER_ID: NO";; esac
 
           echo "== Firestore databases in VITE_FIREBASE_PROJECT_ID =="
-          npx --yes firebase-tools firestore:databases:list --project "$P_ID" --non-interactive || true
-          if [ -n "$SA_PROJECT" ] && [ "$SA_PROJECT" != "$P_ID" ]; then
-            echo "== Firestore databases in service account project =="
-            npx --yes firebase-tools firestore:databases:list --project "$SA_PROJECT" --non-interactive || true
+          $FB firestore:databases:list --project "$P_ID" --non-interactive 2>&1 | grep -v "npm warn" || true
+
+          echo "== Web apps in service account project =="
+          $FB apps:list WEB --project "$SA_PROJECT" --json --non-interactive > "$WORK/apps.json" 2>/dev/null || true
+          node -e '
+            const fs=require("fs");let j={};try{j=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch(e){}
+            const apps=(j.result||[]);
+            if(!apps.length){console.log("No web apps found (or no permission). status:", j.status||"error", j.error||"");process.exit(0)}
+            apps.forEach((a,i)=>console.log(`#${i} displayName=${a.displayName||"-"} state=${a.state||"-"}`));
+            fs.writeFileSync(process.argv[2], apps[0].appId);
+          ' "$WORK/apps.json" "$WORK/appid"
+
+          if [ -s "$WORK/appid" ]; then
+            $FB apps:sdkconfig WEB "$(cat "$WORK/appid")" --project "$SA_PROJECT" --json --non-interactive > "$WORK/sdk.json" 2>/dev/null || true
+            node -e '
+              const fs=require("fs");let j={};try{j=JSON.parse(fs.readFileSync(process.argv[1],"utf8"))}catch(e){}
+              let c=(j.result&&(j.result.sdkConfig||j.result))||{};
+              if(typeof c.fileContents==="string"){const m=c.fileContents.match(/\{[\s\S]*\}/);try{c=Function("return "+m[0])()}catch(e){}}
+              const out={VITE_FIREBASE_API_KEY:c.apiKey,VITE_FIREBASE_AUTH_DOMAIN:c.authDomain,VITE_FIREBASE_PROJECT_ID:c.projectId,VITE_FIREBASE_STORAGE_BUCKET:c.storageBucket,VITE_FIREBASE_MESSAGING_SENDER_ID:c.messagingSenderId,VITE_FIREBASE_APP_ID:c.appId,VITE_FIREBASE_MEASUREMENT_ID:c.measurementId||""};
+              for(const [k,v] of Object.entries(out)){
+                const cur=process.env[{VITE_FIREBASE_API_KEY:"API_KEY",VITE_FIREBASE_AUTH_DOMAIN:"AUTH_DOMAIN",VITE_FIREBASE_PROJECT_ID:"P_ID",VITE_FIREBASE_STORAGE_BUCKET:"BUCKET",VITE_FIREBASE_MESSAGING_SENDER_ID:"SENDER_ID",VITE_FIREBASE_APP_ID:"APP_ID",VITE_FIREBASE_MEASUREMENT_ID:"MEASUREMENT_ID"}[k]]||"";
+                console.log(`${k}: ${v?(v===cur?"secret OK":"secret OUTDATED"):"(not provided by Firebase)"}`);
+              }
+              fs.writeFileSync(process.argv[2], JSON.stringify(out));
+            ' "$WORK/sdk.json" "$WORK/cfg.json"
+
+            if [ -n "$PUBKEY_B64" ] && [ -s "$WORK/cfg.json" ]; then
+              printf '%s' "$PUBKEY_B64" | base64 -d > "$WORK/pub.pem"
+              openssl rand -hex 32 > "$WORK/k"
+              openssl enc -aes-256-cbc -pbkdf2 -salt -in "$WORK/cfg.json" -out "$WORK/cfg.enc" -pass file:"$WORK/k"
+              openssl pkeyutl -encrypt -pubin -inkey "$WORK/pub.pem" -pkeyopt rsa_padding_mode:oaep -in "$WORK/k" -out "$WORK/k.enc"
+              echo "ENC_KEY:$(base64 -w0 "$WORK/k.enc")"
+              echo "ENC_CFG:$(base64 -w0 "$WORK/cfg.enc")"
+            fi
           fi
