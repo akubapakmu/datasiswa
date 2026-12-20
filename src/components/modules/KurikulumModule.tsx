@@ -189,7 +189,7 @@ export function KurikulumModule({
       {loading ? (
         <div className="flex items-center justify-center gap-3 rounded-2xl border border-[var(--color-line)] bg-[var(--color-surface)] py-16 text-sm text-[var(--color-ink-muted)]">
           <div className="h-4 w-4 animate-spin rounded-full border-2 border-[var(--color-brand)] border-t-transparent" />
-          Memuat database Kurikulum CP / TP / ATP...
+          Memuat daftar Kurikulum CP / TP / ATP...
         </div>
       ) : (
         <>

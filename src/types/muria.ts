@@ -1,12 +1,16 @@
 export type MuriaModule =
   | 'beranda'
   | 'administrasi'
+  | 'absensi-kios'
+  | 'kartu-siswa'
+  | 'scanner-ljk'
   | 'kurikulum'
   | 'kalender'
   | 'rpm'
   | 'bank-soal'
   | 'penilaian'
   | 'pemberitahuan'
+  | 'peta-fitur'
   | 'superadmin'
   | 'pengaturan'
   | 'panduan'
@@ -48,6 +52,12 @@ export interface UserProfile {
   kelasAmpuan: string
   mataPelajaran: string
   geminiApiKey: string
+  geminiModel?: string
+  binaanNpsn?: string[]
+  excludedBinaanNpsn?: string[]
+  dailyReminderEnabled?: boolean
+  schoolLogoUrl?: string
+  isDummy?: boolean
   email: string
   createdAt?: Date | null
   approvedAt?: Date | null
@@ -80,9 +90,46 @@ export interface AttendanceRecord {
   id: string
   tanggal: string
   kelas: string
+  npsn?: string
   entries: Record<string, AttendanceStatus>
+  methods?: Record<string, { method: 'manual' | 'qr' | 'wajah'; time: string; confidence?: number }>
+  isDummy?: boolean
   updatedBy?: string
   updatedAt: Date | null
+}
+
+export interface StudentFaceProfile {
+  id: string // studentId
+  studentId: string
+  nis: string
+  nama: string
+  kelas: string
+  npsn: string
+  embedding: number[]
+  sampleCount: number
+  consentGiven: boolean
+  isDummy?: boolean
+  updatedAt: Date | null
+}
+
+export interface LjkTemplateProfile {
+  id: string
+  nama: string
+  npsn?: string
+  mode: 'muriaedu' | 'pabrikan'
+  jumlahSoal: number
+  opsiCount: 4 | 5 // A-D or A-E
+  kolomCount: number
+  /** Normalized [0..1] grid region inside warped/calibrated sheet */
+  gridBounds: {
+    x: number
+    y: number
+    width: number
+    height: number
+  }
+  isDummy?: boolean
+  createdBy?: string
+  createdAt: Date | null
 }
 
 export interface TeachingJournalInput {
@@ -92,6 +139,8 @@ export interface TeachingJournalInput {
   materi: string
   kegiatan: string
   catatan: string
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface TeachingJournal extends TeachingJournalInput {
@@ -106,10 +155,14 @@ export interface RpmModuleInput {
   fase: string
   kelas: string
   alokasiWaktu: string
+  dimensiProfil?: string
+  praktikPedagogis?: string
   capaianPembelajaran: string
   tujuanPembelajaran: string
   langkahKegiatan: string
   asesmen: string
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface RpmModule extends RpmModuleInput {
@@ -136,6 +189,8 @@ export interface QuestionInput {
   opsiD: string
   kunci: string
   pembahasan: string
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface QuestionItem extends QuestionInput {
@@ -155,6 +210,8 @@ export interface GradeInput {
   sumatif: number
   pts: number
   pas: number
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface GradeRecord extends GradeInput {
@@ -173,6 +230,10 @@ export interface AnnouncementInput {
   isi: string
   kategori: AnnouncementCategory
   pengirim: string
+  npsn?: string
+  targetScope?: 'all' | 'role' | 'school'
+  targetValue?: string
+  isDummy?: boolean
 }
 
 export interface AnnouncementItem extends AnnouncementInput {
@@ -187,10 +248,37 @@ export interface CustomKaldikEventInput {
   judul: string
   jenis: 'holiday' | 'pts' | 'sas' | 'other'
   catatan: string
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface CustomKaldikEvent extends CustomKaldikEventInput {
   id: string
   createdBy?: string
   createdAt: Date | null
+}
+
+export interface PushNotificationLog {
+  id: string
+  title: string
+  body: string
+  targetScope: 'all' | 'role' | 'school' | 'user'
+  targetValue: string
+  sentCount: number
+  failedCount: number
+  sentBy: string
+  createdAt: Date | null
+}
+
+export interface ChangelogEntry {
+  id: string
+  version: string
+  date: string
+  source: 'muriaedu' | 'edunexa-watcher' | 'manual'
+  title: string
+  summary: string
+  changes: string[]
+  status: 'tercatat' | 'diadaptasi' | 'rilis'
+  sourceUrl?: string
+  createdAt?: Date | null
 }

@@ -22,17 +22,21 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   BootstrapConfig,
+  ChangelogEntry,
   CustomKaldikEvent,
   CustomKaldikEventInput,
   DifficultyLevel,
   GradeInput,
   GradeRecord,
+  LjkTemplateProfile,
+  PushNotificationLog,
   QuestionInput,
   QuestionItem,
   QuestionType,
   RegistrationPayload,
   RpmModule,
   RpmModuleInput,
+  StudentFaceProfile,
   TeachingJournal,
   TeachingJournalInput,
   UserProfile,
@@ -41,7 +45,7 @@ import type {
 
 function assertDb() {
   if (!db) {
-    throw new Error('Firebase Firestore belum dikonfigurasi.')
+    throw new Error('Layanan penyimpanan belum tersedia.')
   }
   return db
 }
@@ -82,6 +86,16 @@ function mapDocToUserProfile(
     kelasAmpuan: String(data?.kelasAmpuan ?? ''),
     mataPelajaran: String(data?.mataPelajaran ?? ''),
     geminiApiKey: String(data?.geminiApiKey ?? ''),
+    geminiModel: typeof data?.geminiModel === 'string' ? data.geminiModel : '',
+    binaanNpsn: Array.isArray(data?.binaanNpsn)
+      ? data.binaanNpsn.map((v: unknown) => String(v))
+      : [],
+    excludedBinaanNpsn: Array.isArray(data?.excludedBinaanNpsn)
+      ? data.excludedBinaanNpsn.map((v: unknown) => String(v))
+      : [],
+    dailyReminderEnabled: Boolean(data?.dailyReminderEnabled),
+    schoolLogoUrl: typeof data?.schoolLogoUrl === 'string' ? data.schoolLogoUrl : '',
+    isDummy: Boolean(data?.isDummy),
     email: String(data?.email ?? fallbackEmail),
     createdAt: toDate(data?.createdAt),
     approvedAt: toDate(data?.approvedAt),
@@ -141,7 +155,7 @@ export async function claimInitialSuperAdmin(
       role: 'Super Admin',
       requestedRole: 'Super Admin',
       approvalStatus: 'approved',
-      approvalNote: 'Super Admin Utama (Bootstrap)',
+      approvalNote: 'Super Admin Utama',
       approvedBy: email,
       approvedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
@@ -173,6 +187,10 @@ export async function submitPublicRegistrationProfile(
     kelasAmpuan: '',
     mataPelajaran: '',
     geminiApiKey: '',
+    geminiModel: '',
+    binaanNpsn: [],
+    excludedBinaanNpsn: [],
+    dailyReminderEnabled: false,
     email: payload.email.trim(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -231,6 +249,9 @@ export async function saveUserProfile(profile: UserProfile): Promise<void> {
     kelasAmpuan: profile.kelasAmpuan.trim(),
     mataPelajaran: profile.mataPelajaran.trim(),
     geminiApiKey: profile.geminiApiKey.trim(),
+    geminiModel: (profile.geminiModel ?? '').trim(),
+    dailyReminderEnabled: Boolean(profile.dailyReminderEnabled),
+    schoolLogoUrl: profile.schoolLogoUrl ?? '',
     updatedAt: serverTimestamp(),
   })
 }
@@ -249,6 +270,19 @@ export async function updateUserApprovalAndRole(
     approvalNote: approvalNote.trim(),
     approvedBy: approverEmail,
     approvedAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updatePengawasBinaan(
+  targetUid: string,
+  binaanNpsn: string[],
+  excludedBinaanNpsn: string[],
+): Promise<void> {
+  const firestore = assertDb()
+  await updateDoc(doc(firestore, 'users', targetUid), {
+    binaanNpsn,
+    excludedBinaanNpsn,
     updatedAt: serverTimestamp(),
   })
 }
@@ -275,7 +309,13 @@ export function subscribeAttendance(
             id: item.id,
             tanggal: String(data.tanggal ?? ''),
             kelas: String(data.kelas ?? ''),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
             entries: (data.entries ?? {}) as Record<string, AttendanceStatus>,
+            methods:
+              data.methods && typeof data.methods === 'object'
+                ? (data.methods as AttendanceRecord['methods'])
+                : undefined,
+            isDummy: Boolean(data.isDummy),
             updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
             updatedAt: toDate(data.updatedAt),
           }
@@ -291,17 +331,171 @@ export async function saveAttendance(
   kelas: string,
   entries: Record<string, AttendanceStatus>,
   uid?: string,
+  npsn = '',
 ): Promise<void> {
   const firestore = assertDb()
   const safeKelas = kelas.trim().replace(/[^a-zA-Z0-9_-]/g, '_')
-  const docId = `${tanggal}__${safeKelas}`
-  await setDoc(doc(firestore, 'attendance', docId), {
-    tanggal,
-    kelas: kelas.trim(),
-    entries,
-    updatedBy: uid ?? '',
+  const prefix = npsn.trim() ? `${npsn.trim()}__` : ''
+  const docId = `${prefix}${tanggal}__${safeKelas}`
+  await setDoc(
+    doc(firestore, 'attendance', docId),
+    {
+      tanggal,
+      kelas: kelas.trim(),
+      npsn: npsn.trim(),
+      entries,
+      updatedBy: uid ?? '',
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+}
+
+export async function recordKioskAttendance(params: {
+  tanggal: string
+  kelas: string
+  npsn: string
+  studentId: string
+  status?: AttendanceStatus
+  method: 'qr' | 'wajah'
+  confidence?: number
+  uid?: string
+}): Promise<void> {
+  const firestore = assertDb()
+  const safeKelas = params.kelas.trim().replace(/[^a-zA-Z0-9_-]/g, '_')
+  const prefix = params.npsn.trim() ? `${params.npsn.trim()}__` : ''
+  const docId = `${prefix}${params.tanggal}__${safeKelas}`
+  const time = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
+
+  await setDoc(
+    doc(firestore, 'attendance', docId),
+    {
+      tanggal: params.tanggal,
+      kelas: params.kelas.trim(),
+      npsn: params.npsn.trim(),
+      entries: {
+        [params.studentId]: params.status ?? 'Hadir',
+      },
+      methods: {
+        [params.studentId]: {
+          method: params.method,
+          time,
+          ...(params.confidence !== undefined ? { confidence: params.confidence } : {}),
+        },
+      },
+      updatedBy: params.uid ?? '',
+      updatedAt: serverTimestamp(),
+    },
+    { merge: true },
+  )
+}
+
+// --- Student Face Profiles (Biometric embeddings only, never raw photo required) ---
+export function subscribeStudentFaces(
+  onData: (items: StudentFaceProfile[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  const q = query(collection(firestore, 'student_faces'), orderBy('updatedAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((item) => {
+          const data = item.data()
+          return {
+            id: item.id,
+            studentId: String(data.studentId ?? item.id),
+            nis: String(data.nis ?? ''),
+            nama: String(data.nama ?? ''),
+            kelas: String(data.kelas ?? ''),
+            npsn: String(data.npsn ?? ''),
+            embedding: Array.isArray(data.embedding)
+              ? data.embedding.map((n: unknown) => Number(n))
+              : [],
+            sampleCount: Number(data.sampleCount ?? 1),
+            consentGiven: Boolean(data.consentGiven),
+            isDummy: Boolean(data.isDummy),
+            updatedAt: toDate(data.updatedAt),
+          }
+        }),
+      )
+    },
+    (err) => onError(err),
+  )
+}
+
+export async function saveStudentFaceProfile(
+  profile: Omit<StudentFaceProfile, 'id' | 'updatedAt'>,
+): Promise<void> {
+  const firestore = assertDb()
+  await setDoc(doc(firestore, 'student_faces', profile.studentId), {
+    ...profile,
     updatedAt: serverTimestamp(),
   })
+}
+
+export async function deleteStudentFaceProfile(studentId: string): Promise<void> {
+  const firestore = assertDb()
+  await deleteDoc(doc(firestore, 'student_faces', studentId))
+}
+
+// --- LJK Calibration Templates ---
+export function subscribeLjkTemplates(
+  onData: (items: LjkTemplateProfile[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  const q = query(collection(firestore, 'ljk_templates'), orderBy('createdAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((item) => {
+          const data = item.data()
+          const bounds = (data.gridBounds ?? {}) as Record<string, unknown>
+          return {
+            id: item.id,
+            nama: String(data.nama ?? 'Template LJK'),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            mode: data.mode === 'pabrikan' ? 'pabrikan' : 'muriaedu',
+            jumlahSoal: Number(data.jumlahSoal ?? 20),
+            opsiCount: Number(data.opsiCount) === 5 ? 5 : 4,
+            kolomCount: Number(data.kolomCount ?? 2),
+            gridBounds: {
+              x: Number(bounds.x ?? 0.08),
+              y: Number(bounds.y ?? 0.24),
+              width: Number(bounds.width ?? 0.84),
+              height: Number(bounds.height ?? 0.66),
+            },
+            isDummy: Boolean(data.isDummy),
+            createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
+            createdAt: toDate(data.createdAt),
+          }
+        }),
+      )
+    },
+    (err) => onError(err),
+  )
+}
+
+export async function createLjkTemplate(
+  input: Omit<LjkTemplateProfile, 'id' | 'createdAt' | 'createdBy'>,
+  uid?: string,
+): Promise<void> {
+  const firestore = assertDb()
+  await addDoc(collection(firestore, 'ljk_templates'), {
+    ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
+    createdBy: uid ?? '',
+    createdAt: serverTimestamp(),
+  })
+}
+
+export async function deleteLjkTemplate(id: string): Promise<void> {
+  const firestore = assertDb()
+  await deleteDoc(doc(firestore, 'ljk_templates', id))
 }
 
 // --- Teaching Journals ---
@@ -325,6 +519,8 @@ export function subscribeJournals(
             materi: String(data.materi ?? ''),
             kegiatan: String(data.kegiatan ?? ''),
             catatan: String(data.catatan ?? ''),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -339,6 +535,8 @@ export async function createJournal(input: TeachingJournalInput, uid?: string): 
   const firestore = assertDb()
   await addDoc(collection(firestore, 'journals'), {
     ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -369,10 +567,15 @@ export function subscribeRpmModules(
             fase: String(data.fase ?? ''),
             kelas: String(data.kelas ?? ''),
             alokasiWaktu: String(data.alokasiWaktu ?? ''),
+            dimensiProfil: typeof data.dimensiProfil === 'string' ? data.dimensiProfil : '',
+            praktikPedagogis:
+              typeof data.praktikPedagogis === 'string' ? data.praktikPedagogis : '',
             capaianPembelajaran: String(data.capaianPembelajaran ?? ''),
             tujuanPembelajaran: String(data.tujuanPembelajaran ?? ''),
             langkahKegiatan: String(data.langkahKegiatan ?? ''),
             asesmen: String(data.asesmen ?? ''),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -387,6 +590,8 @@ export async function createRpmModule(input: RpmModuleInput, uid?: string): Prom
   const firestore = assertDb()
   await addDoc(collection(firestore, 'rpm_modules'), {
     ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -425,6 +630,8 @@ export function subscribeQuestions(
             opsiD: String(data.opsiD ?? ''),
             kunci: String(data.kunci ?? ''),
             pembahasan: String(data.pembahasan ?? ''),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -439,6 +646,8 @@ export async function createQuestion(input: QuestionInput, uid?: string): Promis
   const firestore = assertDb()
   await addDoc(collection(firestore, 'question_bank'), {
     ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -481,6 +690,8 @@ export function subscribeGrades(
             pas,
             nilaiAkhir: Number(data.nilaiAkhir ?? computed.nilaiAkhir),
             predikat: String(data.predikat ?? computed.predikat),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
             updatedAt: toDate(data.updatedAt),
           }
@@ -499,6 +710,8 @@ export async function saveGrade(input: GradeInput, uid?: string): Promise<void> 
   await setDoc(doc(firestore, 'grades', docId), {
     ...input,
     mapel: input.mapel.trim(),
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     nilaiAkhir,
     predikat,
     updatedBy: uid ?? '',
@@ -534,6 +747,10 @@ export function subscribeAnnouncements(
               ? data.kategori
               : 'Pengumuman') as AnnouncementCategory,
             pengirim: String(data.pengirim ?? 'Admin MuriaEdu'),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            targetScope: (data.targetScope ?? 'all') as AnnouncementItem['targetScope'],
+            targetValue: typeof data.targetValue === 'string' ? data.targetValue : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -551,6 +768,8 @@ export async function createAnnouncement(
   const firestore = assertDb()
   await addDoc(collection(firestore, 'announcements'), {
     ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -584,6 +803,8 @@ export function subscribeCustomKaldikEvents(
               ? jenisRaw
               : 'other') as CustomKaldikEvent['jenis'],
             catatan: String(data.catatan ?? ''),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -602,6 +823,8 @@ export async function createCustomKaldikEvent(
   await addDoc(collection(firestore, 'kaldik_events'), {
     ...input,
     akhir: input.akhir || input.awal,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -610,4 +833,95 @@ export async function createCustomKaldikEvent(
 export async function deleteCustomKaldikEvent(id: string): Promise<void> {
   const firestore = assertDb()
   await deleteDoc(doc(firestore, 'kaldik_events', id))
+}
+
+// --- Push Notification Logs ---
+export function subscribePushLogs(
+  onData: (items: PushNotificationLog[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  const q = query(collection(firestore, 'notifications_log'), orderBy('createdAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((item) => {
+          const data = item.data()
+          return {
+            id: item.id,
+            title: String(data.title ?? ''),
+            body: String(data.body ?? ''),
+            targetScope: (data.targetScope ?? 'all') as PushNotificationLog['targetScope'],
+            targetValue: String(data.targetValue ?? ''),
+            sentCount: Number(data.sentCount ?? 0),
+            failedCount: Number(data.failedCount ?? 0),
+            sentBy: String(data.sentBy ?? ''),
+            createdAt: toDate(data.createdAt),
+          }
+        }),
+      )
+    },
+    (err) => onError(err),
+  )
+}
+
+export async function createPushLog(
+  input: Omit<PushNotificationLog, 'id' | 'createdAt'>,
+): Promise<void> {
+  const firestore = assertDb()
+  await addDoc(collection(firestore, 'notifications_log'), {
+    ...input,
+    createdAt: serverTimestamp(),
+  })
+}
+
+// --- Super Admin Changelog Entries ---
+export function subscribeChangelogEntries(
+  onData: (items: ChangelogEntry[]) => void,
+  onError: (err: Error) => void,
+): Unsubscribe {
+  const firestore = assertDb()
+  const q = query(collection(firestore, 'changelog_entries'), orderBy('createdAt', 'desc'))
+  return onSnapshot(
+    q,
+    (snap) => {
+      onData(
+        snap.docs.map((item) => {
+          const data = item.data()
+          return {
+            id: item.id,
+            version: String(data.version ?? '1.0'),
+            date: String(data.date ?? ''),
+            source: (data.source ?? 'manual') as ChangelogEntry['source'],
+            title: String(data.title ?? ''),
+            summary: String(data.summary ?? ''),
+            changes: Array.isArray(data.changes) ? data.changes.map((c: unknown) => String(c)) : [],
+            status: (data.status ?? 'rilis') as ChangelogEntry['status'],
+            sourceUrl: typeof data.sourceUrl === 'string' ? data.sourceUrl : undefined,
+            createdAt: toDate(data.createdAt),
+          }
+        }),
+      )
+    },
+    (err) => onError(err),
+  )
+}
+
+export async function createChangelogEntry(
+  input: Omit<ChangelogEntry, 'id' | 'createdAt'>,
+): Promise<void> {
+  const firestore = assertDb()
+  await addDoc(collection(firestore, 'changelog_entries'), {
+    ...input,
+    createdAt: serverTimestamp(),
+  })
+}
+
+export async function updateChangelogEntryStatus(
+  id: string,
+  status: ChangelogEntry['status'],
+): Promise<void> {
+  const firestore = assertDb()
+  await updateDoc(doc(firestore, 'changelog_entries', id), { status })
 }

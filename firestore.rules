@@ -24,13 +24,17 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/users/$(uid));
     }
 
+    function currentUserData() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+    }
+
     function isSuperAdmin() {
       return isSignedIn() && (
         isBootstrapAdmin()
         || (
           userDocExists(request.auth.uid)
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'Super Admin'
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
+          && currentUserData().role == 'Super Admin'
+          && currentUserData().approvalStatus == 'approved'
         )
       );
     }
@@ -40,7 +44,7 @@ service cloud.firestore {
         isSuperAdmin()
         || (
           userDocExists(request.auth.uid)
-          && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.approvalStatus == 'approved'
+          && currentUserData().approvalStatus == 'approved'
         )
       );
     }
@@ -65,15 +69,17 @@ service cloud.firestore {
     match /users/{userId} {
       allow read: if isOwner(userId) || isApprovedUser();
 
-      allow create: if isOwner(userId) && (
-        (
-          request.resource.data.approvalStatus == 'pending'
-          && request.resource.data.role != 'Super Admin'
-        )
-        || (
-          isBootstrapAdmin()
-          && request.resource.data.role == 'Super Admin'
-          && request.resource.data.approvalStatus == 'approved'
+      allow create: if isSuperAdmin() || (
+        isOwner(userId) && (
+          (
+            request.resource.data.approvalStatus == 'pending'
+            && request.resource.data.role != 'Super Admin'
+          )
+          || (
+            isBootstrapAdmin()
+            && request.resource.data.role == 'Super Admin'
+            && request.resource.data.approvalStatus == 'approved'
+          )
         )
       );
 
@@ -95,6 +101,14 @@ service cloud.firestore {
       allow read: if isApprovedUser();
       allow create, update: if isApprovedUser() && isValidStudent(request.resource.data);
       allow delete: if isApprovedUser();
+    }
+
+    match /student_faces/{faceId} {
+      allow read, write: if isApprovedUser();
+    }
+
+    match /ljk_templates/{templateId} {
+      allow read, write: if isApprovedUser();
     }
 
     match /attendance/{recordId} {
@@ -135,6 +149,22 @@ service cloud.firestore {
 
     match /kaldik_events/{eventId} {
       allow read, write: if isApprovedUser();
+    }
+
+    match /fcm_tokens/{tokenId} {
+      allow read: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create, update: if isSignedIn() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isSuperAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+    }
+
+    match /notifications_log/{logId} {
+      allow read: if isApprovedUser();
+      allow create, delete: if isSuperAdmin();
+    }
+
+    match /changelog_entries/{entryId} {
+      allow read: if isApprovedUser();
+      allow write: if isSuperAdmin();
     }
 
     match /{document=**} {

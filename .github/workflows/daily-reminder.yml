@@ -1,0 +1,26 @@
+name: Pengingat Harian Absensi & Jurnal Guru
+
+on:
+  schedule:
+    # 00:00 UTC = 07:00 WIB (Senin sampai Jumat)
+    - cron: '0 0 * * 1-5'
+  workflow_dispatch:
+
+jobs:
+  send-daily-reminder:
+    name: Kirim Pengingat Pagi via /api/push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kirim permintaan push pengingat harian
+        env:
+          SITE_URL: ${{ vars.MURIAEDU_SITE_URL || '' }}
+          CRON_SECRET: ${{ secrets.CRON_PUSH_SECRET || '' }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Melewati pengiriman: atur variabel MURIAEDU_SITE_URL dan secret CRON_PUSH_SECRET terlebih dahulu."
+            exit 0
+          fi
+          curl -fsSL -X POST "${SITE_URL%/}/api/push" \
+            -H "Content-Type: application/json" \
+            -H "X-Cron-Secret: ${CRON_SECRET}" \
+            -d '{"mode":"daily_reminder","title":"Pengingat Pagi MuriaEdu","body":"Selamat pagi! Jangan lupa mencatat absensi siswa dan jurnal mengajar hari ini.","link":"/?modul=absensi-kios"}'

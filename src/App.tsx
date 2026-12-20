@@ -10,20 +10,29 @@ import { PendingApprovalScreen } from './components/PendingApprovalScreen'
 import { PortalHub } from './components/PortalHub'
 import { SetupGuideScreen } from './components/SetupGuideScreen'
 import { StudentFormModal } from './components/StudentFormModal'
+import { AbsensiKiosModule } from './components/modules/AbsensiKiosModule'
 import { AdministrasiModule } from './components/modules/AdministrasiModule'
 import { BankSoalModule } from './components/modules/BankSoalModule'
 import { KalenderModule } from './components/modules/KalenderModule'
+import { KartuSiswaModule } from './components/modules/KartuSiswaModule'
 import { KurikulumModule } from './components/modules/KurikulumModule'
 import { PanduanModule } from './components/modules/PanduanModule'
 import { PemberitahuanModule } from './components/modules/PemberitahuanModule'
 import { PengaturanModule } from './components/modules/PengaturanModule'
 import { PenilaianModule } from './components/modules/PenilaianModule'
+import { PetaFiturModule } from './components/modules/PetaFiturModule'
 import { RpmModuleView } from './components/modules/RpmModuleView'
+import { ScannerLjkModule } from './components/modules/ScannerLjkModule'
 import { SuperAdminModule } from './components/modules/SuperAdminModule'
 import { Icon, type IconName } from './components/ui/Icon'
 import { PageTransition } from './components/ui/MotionPrimitives'
 import { Button, Skeleton } from './components/ui/primitives'
 import { auth, isFirebaseConfigured } from './lib/firebase'
+import {
+  notifyApprovalDecision,
+  notifyNewRegistration,
+  subscribeForegroundPush,
+} from './lib/notifications'
 import {
   applyStudentPromotion,
   createClassBookEntry,
@@ -36,41 +45,57 @@ import {
   subscribeFormativeGrades,
   subscribeSchedules,
 } from './services/booksStore'
+import { loadKudusSchools } from './services/kudusData'
 import {
   claimInitialSuperAdmin,
   createAnnouncement,
+  createChangelogEntry,
   createCustomKaldikEvent,
   createJournal,
+  createLjkTemplate,
+  createPushLog,
   createQuestion,
   createRpmModule,
   deleteAnnouncement,
   deleteCustomKaldikEvent,
   deleteGrade,
   deleteJournal,
+  deleteLjkTemplate,
   deleteQuestion,
   deleteRpmModule,
+  deleteStudentFaceProfile,
   deleteUserProfile,
+  recordKioskAttendance,
   saveAttendance,
   saveGrade,
+  saveStudentFaceProfile,
   saveUserProfile,
   submitPublicRegistrationProfile,
   subscribeAllUsers,
   subscribeAnnouncements,
   subscribeAttendance,
   subscribeBootstrapConfig,
+  subscribeChangelogEntries,
   subscribeCustomKaldikEvents,
   subscribeGrades,
   subscribeJournals,
+  subscribeLjkTemplates,
+  subscribePushLogs,
   subscribeQuestions,
   subscribeRpmModules,
+  subscribeStudentFaces,
   subscribeUserProfile,
+  updateChangelogEntryStatus,
+  updatePengawasBinaan,
   updateUserApprovalAndRole,
 } from './services/muriaStore'
+import { matchesSchoolScope, resolveAllowedNpsns } from './services/schoolScope'
 import {
   createStudent,
   deleteStudent,
   subscribeStudents,
   updateStudent,
+  updateStudentPhoto,
 } from './services/students'
 import type {
   ClassBookEntry,
@@ -80,6 +105,7 @@ import type {
   FormativeGradeInput,
   FormativeGradeRecord,
 } from './types/books'
+import type { KudusSchool } from './types/kudus'
 import type { KurikulumItem } from './types/kurikulum'
 import type {
   AnnouncementInput,
@@ -88,16 +114,20 @@ import type {
   AttendanceRecord,
   AttendanceStatus,
   BootstrapConfig,
+  ChangelogEntry,
   CustomKaldikEvent,
   CustomKaldikEventInput,
   GradeInput,
   GradeRecord,
+  LjkTemplateProfile,
   MuriaModule,
+  PushNotificationLog,
   QuestionInput,
   QuestionItem,
   RegistrationPayload,
   RpmModule,
   RpmModuleInput,
+  StudentFaceProfile,
   TeachingJournal,
   TeachingJournalInput,
   UserProfile,
@@ -127,12 +157,20 @@ const NAV_GROUPS: NavGroup[] = [
     items: [{ id: 'beranda', label: 'Beranda', icon: 'home' }],
   },
   {
-    heading: 'Akademik',
+    heading: 'Kehadiran & Identitas',
+    items: [
+      { id: 'absensi-kios', label: 'Absensi Kios QR/Wajah', icon: 'face' },
+      { id: 'kartu-siswa', label: 'Kartu Siswa QR', icon: 'idCard' },
+    ],
+  },
+  {
+    heading: 'Akademik & Evaluasi',
     items: [
       { id: 'administrasi', label: 'Administrasi Kelas', icon: 'folder' },
+      { id: 'scanner-ljk', label: 'Scanner LJK', icon: 'ljk' },
+      { id: 'penilaian', label: 'Penilaian (SANDI)', icon: 'clipboard' },
       { id: 'rpm', label: 'Generator RPM', icon: 'sparkles' },
       { id: 'bank-soal', label: 'Bank Soal', icon: 'book' },
-      { id: 'penilaian', label: 'Penilaian (SANDI)', icon: 'clipboard' },
     ],
   },
   {
@@ -141,6 +179,7 @@ const NAV_GROUPS: NavGroup[] = [
       { id: 'kurikulum', label: 'Kurikulum CP/TP/ATP', icon: 'layers' },
       { id: 'kalender', label: 'Kalender Pendidikan', icon: 'calendar' },
       { id: 'pemberitahuan', label: 'Pemberitahuan', icon: 'bell' },
+      { id: 'peta-fitur', label: 'Peta Fitur MuriaEdu', icon: 'checklist' },
     ],
   },
   {
@@ -156,16 +195,22 @@ const NAV_GROUPS: NavGroup[] = [
 const MODULE_TITLES: Record<MuriaModule, string> = {
   beranda: 'Beranda',
   administrasi: 'Administrasi Kelas',
+  'absensi-kios': 'Absensi Kios QR & Wajah',
+  'kartu-siswa': 'Kartu Siswa QR (CR80)',
+  'scanner-ljk': 'Scanner Lembar Jawab (LJK)',
   kurikulum: 'Kurikulum CP / TP / ATP',
   kalender: 'Kalender Pendidikan',
   rpm: 'Generator RPM',
   'bank-soal': 'Bank Soal',
   penilaian: 'Penilaian (SANDI)',
   pemberitahuan: 'Pemberitahuan',
+  'peta-fitur': 'Peta Fitur MuriaEdu',
   superadmin: 'Super Admin',
   pengaturan: 'Pengaturan',
   panduan: 'Panduan',
 }
+
+const VALID_URL_MODULES = new Set<MuriaModule>(Object.keys(MODULE_TITLES) as MuriaModule[])
 
 function loadInitialTheme(): 'light' | 'dark' {
   try {
@@ -179,15 +224,8 @@ function loadInitialTheme(): 'light' | 'dark' {
 
 function loadInitialModule(): MuriaModule {
   try {
-    const param = new URLSearchParams(window.location.search).get('modul')
-    if (
-      param === 'administrasi' ||
-      param === 'kurikulum' ||
-      param === 'kalender' ||
-      param === 'rpm' ||
-      param === 'bank-soal' ||
-      param === 'penilaian'
-    ) {
+    const param = new URLSearchParams(window.location.search).get('modul') as MuriaModule | null
+    if (param && VALID_URL_MODULES.has(param)) {
       return param
     }
   } catch {
@@ -214,20 +252,27 @@ export default function App() {
   const [profileReady, setProfileReady] = useState(false)
 
   const [activeModule, setActiveModule] = useState<MuriaModule>(loadInitialModule)
+  const [kudusSchools, setKudusSchools] = useState<KudusSchool[]>([])
+  const [superAdminSchoolFilter, setSuperAdminSchoolFilter] = useState('ALL')
+  const [previewUserUid, setPreviewUserUid] = useState<string | null>(null)
 
   const [allUsers, setAllUsers] = useState<UserProfile[]>([])
-  const [students, setStudents] = useState<Student[]>([])
-  const [schedules, setSchedules] = useState<ClassSchedule[]>([])
-  const [bookEntries, setBookEntries] = useState<ClassBookEntry[]>([])
+  const [rawStudents, setRawStudents] = useState<Student[]>([])
+  const [rawSchedules, setRawSchedules] = useState<ClassSchedule[]>([])
+  const [rawBookEntries, setRawBookEntries] = useState<ClassBookEntry[]>([])
   const [loadedUid, setLoadedUid] = useState<string | null>(null)
-  const [attendance, setAttendance] = useState<AttendanceRecord[]>([])
-  const [journals, setJournals] = useState<TeachingJournal[]>([])
-  const [rpmModules, setRpmModules] = useState<RpmModule[]>([])
-  const [questions, setQuestions] = useState<QuestionItem[]>([])
-  const [grades, setGrades] = useState<GradeRecord[]>([])
-  const [formativeGrades, setFormativeGrades] = useState<FormativeGradeRecord[]>([])
-  const [announcements, setAnnouncements] = useState<AnnouncementItem[]>([])
-  const [customKaldik, setCustomKaldik] = useState<CustomKaldikEvent[]>([])
+  const [rawAttendance, setRawAttendance] = useState<AttendanceRecord[]>([])
+  const [rawJournals, setRawJournals] = useState<TeachingJournal[]>([])
+  const [rawRpmModules, setRawRpmModules] = useState<RpmModule[]>([])
+  const [rawQuestions, setRawQuestions] = useState<QuestionItem[]>([])
+  const [rawGrades, setRawGrades] = useState<GradeRecord[]>([])
+  const [rawFormativeGrades, setRawFormativeGrades] = useState<FormativeGradeRecord[]>([])
+  const [rawAnnouncements, setRawAnnouncements] = useState<AnnouncementItem[]>([])
+  const [rawCustomKaldik, setRawCustomKaldik] = useState<CustomKaldikEvent[]>([])
+  const [rawFaceProfiles, setRawFaceProfiles] = useState<StudentFaceProfile[]>([])
+  const [rawLjkTemplates, setRawLjkTemplates] = useState<LjkTemplateProfile[]>([])
+  const [pushLogs, setPushLogs] = useState<PushNotificationLog[]>([])
+  const [changelogEntries, setChangelogEntries] = useState<ChangelogEntry[]>([])
 
   const [formOpen, setFormOpen] = useState(false)
   const [editingStudent, setEditingStudent] = useState<Student | null>(null)
@@ -283,6 +328,18 @@ export default function App() {
   }, [theme])
 
   useEffect(() => {
+    loadKudusSchools()
+      .then(setKudusSchools)
+      .catch(() => {})
+  }, [])
+
+  useEffect(() => {
+    return subscribeForegroundPush(({ title, body }) => {
+      toast(title, { description: body })
+    })
+  }, [])
+
+  useEffect(() => {
     if (!isFirebaseConfigured || !auth) return
     return onAuthStateChanged(auth, (currentUser) => {
       setUser(currentUser)
@@ -293,17 +350,22 @@ export default function App() {
         setProfileExists(false)
         setProfileReady(false)
         setAllUsers([])
-        setStudents([])
-        setSchedules([])
-        setBookEntries([])
-        setAttendance([])
-        setJournals([])
-        setRpmModules([])
-        setQuestions([])
-        setGrades([])
-        setFormativeGrades([])
-        setAnnouncements([])
-        setCustomKaldik([])
+        setRawStudents([])
+        setRawSchedules([])
+        setRawBookEntries([])
+        setRawAttendance([])
+        setRawJournals([])
+        setRawRpmModules([])
+        setRawQuestions([])
+        setRawGrades([])
+        setRawFormativeGrades([])
+        setRawAnnouncements([])
+        setRawCustomKaldik([])
+        setRawFaceProfiles([])
+        setRawLjkTemplates([])
+        setPushLogs([])
+        setChangelogEntries([])
+        setPreviewUserUid(null)
         setLoadedUid(null)
       }
       setAuthReady(true)
@@ -356,21 +418,25 @@ export default function App() {
     const unsubs = [
       subscribeStudents(
         (records) => {
-          setStudents(records)
+          setRawStudents(records)
           setLoadedUid(activeUid)
         },
         handleErr,
       ),
-      subscribeSchedules(setSchedules, handleErr),
-      subscribeClassBooks(setBookEntries, handleErr),
-      subscribeAttendance(setAttendance, handleErr),
-      subscribeJournals(setJournals, handleErr),
-      subscribeRpmModules(setRpmModules, handleErr),
-      subscribeQuestions(setQuestions, handleErr),
-      subscribeGrades(setGrades, handleErr),
-      subscribeFormativeGrades(setFormativeGrades, handleErr),
-      subscribeAnnouncements(setAnnouncements, handleErr),
-      subscribeCustomKaldikEvents(setCustomKaldik, handleErr),
+      subscribeSchedules(setRawSchedules, handleErr),
+      subscribeClassBooks(setRawBookEntries, handleErr),
+      subscribeAttendance(setRawAttendance, handleErr),
+      subscribeJournals(setRawJournals, handleErr),
+      subscribeRpmModules(setRawRpmModules, handleErr),
+      subscribeQuestions(setRawQuestions, handleErr),
+      subscribeGrades(setRawGrades, handleErr),
+      subscribeFormativeGrades(setRawFormativeGrades, handleErr),
+      subscribeAnnouncements(setRawAnnouncements, handleErr),
+      subscribeCustomKaldikEvents(setRawCustomKaldik, handleErr),
+      subscribeStudentFaces(setRawFaceProfiles, handleErr),
+      subscribeLjkTemplates(setRawLjkTemplates, handleErr),
+      subscribePushLogs(setPushLogs, handleErr),
+      subscribeChangelogEntries(setChangelogEntries, handleErr),
     ]
 
     if (isSuperAdmin) {
@@ -382,7 +448,7 @@ export default function App() {
     }
   }, [user, isApproved, isSuperAdmin])
 
-  const effectiveProfile: UserProfile = useMemo(
+  const ownProfile: UserProfile = useMemo(
     () =>
       profile ?? {
         uid: user?.uid ?? '',
@@ -404,6 +470,135 @@ export default function App() {
       },
     [profile, user, isBootstrapAdmin],
   )
+
+  const previewedProfile = useMemo(
+    () => (isSuperAdmin && previewUserUid ? allUsers.find((u) => u.uid === previewUserUid) ?? null : null),
+    [isSuperAdmin, previewUserUid, allUsers],
+  )
+
+  const effectiveProfile = previewedProfile ?? ownProfile
+
+  // Multi-school NPSN isolation per role
+  const allowedNpsns = useMemo(
+    () =>
+      resolveAllowedNpsns(
+        effectiveProfile,
+        kudusSchools,
+        previewedProfile ? 'ALL' : superAdminSchoolFilter,
+      ),
+    [effectiveProfile, kudusSchools, previewedProfile, superAdminSchoolFilter],
+  )
+
+  const activeSchoolNpsn = useMemo(() => {
+    if (previewedProfile) return previewedProfile.npsn
+    if (isSuperAdmin && superAdminSchoolFilter !== 'ALL') return superAdminSchoolFilter
+    return ownProfile.npsn
+  }, [previewedProfile, isSuperAdmin, superAdminSchoolFilter, ownProfile.npsn])
+
+  const students = useMemo(
+    () => rawStudents.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawStudents, allowedNpsns, effectiveProfile.npsn],
+  )
+  const schedules = useMemo(
+    () => rawSchedules.filter((s) => matchesSchoolScope(s.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawSchedules, allowedNpsns, effectiveProfile.npsn],
+  )
+  const bookEntries = useMemo(
+    () => rawBookEntries.filter((b) => matchesSchoolScope(b.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawBookEntries, allowedNpsns, effectiveProfile.npsn],
+  )
+  const attendance = useMemo(
+    () => rawAttendance.filter((a) => matchesSchoolScope(a.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawAttendance, allowedNpsns, effectiveProfile.npsn],
+  )
+  const journals = useMemo(
+    () => rawJournals.filter((j) => matchesSchoolScope(j.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawJournals, allowedNpsns, effectiveProfile.npsn],
+  )
+  const rpmModules = useMemo(
+    () => rawRpmModules.filter((r) => matchesSchoolScope(r.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawRpmModules, allowedNpsns, effectiveProfile.npsn],
+  )
+  const questions = useMemo(
+    () => rawQuestions.filter((q) => matchesSchoolScope(q.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawQuestions, allowedNpsns, effectiveProfile.npsn],
+  )
+  const grades = useMemo(
+    () => rawGrades.filter((g) => matchesSchoolScope(g.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawGrades, allowedNpsns, effectiveProfile.npsn],
+  )
+  const formativeGrades = useMemo(
+    () => rawFormativeGrades.filter((g) => matchesSchoolScope(g.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawFormativeGrades, allowedNpsns, effectiveProfile.npsn],
+  )
+  const announcements = useMemo(
+    () =>
+      rawAnnouncements.filter((a) => {
+        if (!a.npsn && (!a.targetScope || a.targetScope === 'all')) return true
+        if (a.targetScope === 'role' && a.targetValue) {
+          return effectiveProfile.role === a.targetValue || isSuperAdmin
+        }
+        return matchesSchoolScope(a.npsn, allowedNpsns, effectiveProfile.npsn)
+      }),
+    [rawAnnouncements, allowedNpsns, effectiveProfile, isSuperAdmin],
+  )
+  const customKaldik = useMemo(
+    () => rawCustomKaldik.filter((e) => matchesSchoolScope(e.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawCustomKaldik, allowedNpsns, effectiveProfile.npsn],
+  )
+  const faceProfiles = useMemo(
+    () => rawFaceProfiles.filter((f) => matchesSchoolScope(f.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawFaceProfiles, allowedNpsns, effectiveProfile.npsn],
+  )
+  const ljkTemplates = useMemo(
+    () => rawLjkTemplates.filter((t) => matchesSchoolScope(t.npsn, allowedNpsns, effectiveProfile.npsn)),
+    [rawLjkTemplates, allowedNpsns, effectiveProfile.npsn],
+  )
+
+  const distinctSchoolsInData = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const s of rawStudents) {
+      if (s.npsn) map.set(s.npsn, s.namaSekolah || `NPSN ${s.npsn}`)
+    }
+    for (const u of allUsers) {
+      if (u.npsn && !map.has(u.npsn)) map.set(u.npsn, u.namaSekolah || `NPSN ${u.npsn}`)
+    }
+    return Array.from(map.entries()).map(([npsn, nama]) => ({ npsn, nama }))
+  }, [rawStudents, allUsers])
+
+  const dummyCounts = useMemo(() => {
+    const dUsers = allUsers.filter((u) => u.isDummy).length
+    const dStudents = rawStudents.filter((s) => s.isDummy).length
+    const total =
+      dUsers +
+      dStudents +
+      rawSchedules.filter((x) => x.isDummy).length +
+      rawAttendance.filter((x) => x.isDummy).length +
+      rawJournals.filter((x) => x.isDummy).length +
+      rawBookEntries.filter((x) => x.isDummy).length +
+      rawRpmModules.filter((x) => x.isDummy).length +
+      rawQuestions.filter((x) => x.isDummy).length +
+      rawGrades.filter((x) => x.isDummy).length +
+      rawFormativeGrades.filter((x) => x.isDummy).length +
+      rawAnnouncements.filter((x) => x.isDummy).length +
+      rawCustomKaldik.filter((x) => x.isDummy).length +
+      rawLjkTemplates.filter((x) => x.isDummy).length
+    return { users: dUsers, students: dStudents, total }
+  }, [
+    allUsers,
+    rawStudents,
+    rawSchedules,
+    rawAttendance,
+    rawJournals,
+    rawBookEntries,
+    rawRpmModules,
+    rawQuestions,
+    rawGrades,
+    rawFormativeGrades,
+    rawAnnouncements,
+    rawCustomKaldik,
+    rawLjkTemplates,
+  ])
 
   const pendingUsersCount = useMemo(
     () => allUsers.filter((u) => u.approvalStatus === 'pending').length,
@@ -429,6 +624,11 @@ export default function App() {
     if (!user) return
     try {
       await submitPublicRegistrationProfile(user.uid, payload)
+      void notifyNewRegistration({
+        applicantName: payload.nama,
+        schoolName: payload.namaSekolah,
+        requestedRole: payload.role,
+      })
       showToast('Pengajuan pendaftaran terkirim. Menunggu persetujuan Super Admin.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -449,6 +649,14 @@ export default function App() {
         user?.email ?? 'Super Admin',
         note ?? '',
       )
+      if (status === 'approved' || status === 'rejected') {
+        void notifyApprovalDecision({
+          targetUid,
+          approved: status === 'approved',
+          role,
+          note,
+        })
+      }
       showToast(
         status === 'approved'
           ? `Akun disetujui dengan peran ${role}.`
@@ -459,9 +667,23 @@ export default function App() {
     }
   }
 
+  async function handleUpdatePengawasBinaan(
+    targetUid: string,
+    binaanNpsn: string[],
+    excludedBinaanNpsn: string[],
+  ) {
+    try {
+      await updatePengawasBinaan(targetUid, binaanNpsn, excludedBinaanNpsn)
+      showToast('Daftar sekolah binaan Pengawas berhasil diperbarui.')
+    } catch (error) {
+      showToast(getFriendlyErrorMessage(error), 'error')
+    }
+  }
+
   async function handleDeleteUser(targetUid: string) {
     try {
       await deleteUserProfile(targetUid)
+      if (previewUserUid === targetUid) setPreviewUserUid(null)
       showToast('Profil pengguna dihapus dari daftar.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -471,11 +693,16 @@ export default function App() {
   async function handleSaveStudent(input: StudentInput) {
     setSavingStudent(true)
     try {
+      const enriched: StudentInput = {
+        ...input,
+        npsn: input.npsn || activeSchoolNpsn,
+        namaSekolah: input.namaSekolah || effectiveProfile.namaSekolah,
+      }
       if (editingStudent) {
-        await updateStudent(editingStudent.id, input)
+        await updateStudent(editingStudent.id, enriched)
         showToast(`Data ${input.nama} berhasil diperbarui.`)
       } else {
-        await createStudent(input, user?.uid)
+        await createStudent(enriched, user?.uid)
         showToast(`Data ${input.nama} berhasil disimpan.`)
       }
       setFormOpen(false)
@@ -495,7 +722,14 @@ export default function App() {
     let successCount = 0
     for (const row of rows) {
       try {
-        await createStudent(row, user?.uid)
+        await createStudent(
+          {
+            ...row,
+            npsn: row.npsn || activeSchoolNpsn,
+            namaSekolah: row.namaSekolah || effectiveProfile.namaSekolah,
+          },
+          user?.uid,
+        )
         successCount += 1
       } catch {
         // Lanjutkan baris berikutnya
@@ -520,7 +754,7 @@ export default function App() {
 
   async function handleCreateSchedule(input: ClassScheduleInput) {
     try {
-      await createSchedule(input, user?.uid)
+      await createSchedule({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast(`Jadwal ${input.mapel} (${input.hari}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -542,16 +776,27 @@ export default function App() {
     entries: Record<string, AttendanceStatus>,
   ) {
     try {
-      await saveAttendance(tanggal, kelas, entries, user?.uid)
+      await saveAttendance(tanggal, kelas, entries, user?.uid, activeSchoolNpsn)
       showToast(`Daftar hadir kelas ${kelas} tanggal ${tanggal} tersimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
     }
   }
 
+  async function handleRecordKioskAttendance(params: {
+    tanggal: string
+    kelas: string
+    npsn: string
+    studentId: string
+    method: 'qr' | 'wajah'
+    confidence?: number
+  }) {
+    await recordKioskAttendance({ ...params, uid: user?.uid })
+  }
+
   async function handleCreateJournal(input: TeachingJournalInput) {
     try {
-      await createJournal(input, user?.uid)
+      await createJournal({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast('Jurnal mengajar berhasil disimpan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -569,7 +814,7 @@ export default function App() {
 
   async function handleCreateBookEntry(input: ClassBookEntryInput) {
     try {
-      await createClassBookEntry(input, user?.uid)
+      await createClassBookEntry({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast(`Catatan "${input.judul}" berhasil disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -592,7 +837,13 @@ export default function App() {
     logEntry: ClassBookEntryInput,
   ) {
     try {
-      await applyStudentPromotion(studentId, nextKelas, nextStatus, logEntry, user?.uid)
+      await applyStudentPromotion(
+        studentId,
+        nextKelas,
+        nextStatus,
+        { ...logEntry, npsn: logEntry.npsn || activeSchoolNpsn },
+        user?.uid,
+      )
       showToast('Kenaikan / kelulusan siswa berhasil ditetapkan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -601,7 +852,7 @@ export default function App() {
 
   async function handleCreateRpm(input: RpmModuleInput) {
     try {
-      await createRpmModule(input, user?.uid)
+      await createRpmModule({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast('Modul Ajar / RPM berhasil disimpan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -619,7 +870,7 @@ export default function App() {
 
   async function handleCreateQuestion(input: QuestionInput) {
     try {
-      await createQuestion(input, user?.uid)
+      await createQuestion({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast('Butir soal berhasil disimpan ke Bank Soal.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -637,7 +888,7 @@ export default function App() {
 
   async function handleSaveGrade(input: GradeInput) {
     try {
-      await saveGrade(input, user?.uid)
+      await saveGrade({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast(`Nilai sumatif ${input.namaSiswa} (${input.mapel}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -655,7 +906,7 @@ export default function App() {
 
   async function handleSaveFormative(input: FormativeGradeInput) {
     try {
-      await saveFormativeGrade(input, user?.uid)
+      await saveFormativeGrade({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast(`Nilai formatif ${input.targetKode} (${input.namaSiswa}) disimpan.`)
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -673,7 +924,7 @@ export default function App() {
 
   async function handleCreateAnnouncement(input: AnnouncementInput) {
     try {
-      await createAnnouncement(input, user?.uid)
+      await createAnnouncement({ ...input, npsn: input.npsn ?? activeSchoolNpsn }, user?.uid)
       showToast('Pemberitahuan berhasil dipublikasikan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -691,7 +942,7 @@ export default function App() {
 
   async function handleCreateKaldikEvent(input: CustomKaldikEventInput) {
     try {
-      await createCustomKaldikEvent(input, user?.uid)
+      await createCustomKaldikEvent({ ...input, npsn: input.npsn || activeSchoolNpsn }, user?.uid)
       showToast('Agenda Kaldik sekolah berhasil ditambahkan.')
     } catch (error) {
       showToast(getFriendlyErrorMessage(error), 'error')
@@ -743,7 +994,7 @@ export default function App() {
 
   if (!authReady || (user && (!profileReady || !bootstrapReady))) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--color-canvas)] px-6 text-[var(--color-ink)]">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--color-canvas)] px-6 text-[var(--color-ink)]">
         <div className="w-full max-w-md space-y-4">
           <div className="flex items-center gap-3">
             <Skeleton className="h-9 w-9 rounded-lg" />
@@ -855,7 +1106,7 @@ export default function App() {
                         type="button"
                         title={collapsed ? item.label : undefined}
                         onClick={() => selectModule(item.id)}
-                        className={`relative flex w-full items-center rounded-xl py-2 text-xs font-medium transition-colors ${
+                        className={`relative flex min-h-[40px] w-full items-center rounded-xl py-2 text-xs font-medium transition-colors ${
                           collapsed ? 'justify-center px-2' : 'justify-between px-2.5'
                         } ${
                           active
@@ -921,7 +1172,7 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[var(--color-canvas)] text-[var(--color-ink)]">
+    <div className="flex min-h-[100dvh] bg-[var(--color-canvas)] text-[var(--color-ink)]">
       <a href="#main-content" className="skip-link">
         Lewati ke konten utama
       </a>
@@ -950,7 +1201,7 @@ export default function App() {
               animate={{ x: 0 }}
               exit={{ x: -260 }}
               transition={{ type: 'spring', stiffness: 360, damping: 34 }}
-              className="h-full w-64 border-r border-[var(--color-line)] shadow-2xl"
+              className="h-full w-72 max-w-[85vw] border-r border-[var(--color-line)] shadow-2xl"
             >
               {renderSidebar(false)}
             </motion.div>
@@ -959,34 +1210,67 @@ export default function App() {
       </AnimatePresence>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-[var(--color-line)] bg-[var(--color-surface)]/90 px-4 backdrop-blur-md sm:px-6">
-          <div className="flex items-center gap-2.5">
+        {previewedProfile && (
+          <div className="no-print flex items-center justify-between gap-2 bg-[var(--color-brand)] px-4 py-2 text-xs text-[var(--color-brand-ink)]">
+            <span className="truncate font-medium">
+              Mode Pratinjau Peran: <strong>{previewedProfile.nama}</strong> ({previewedProfile.role}
+              {previewedProfile.namaSekolah ? ` · ${previewedProfile.namaSekolah}` : ''})
+            </span>
+            <button
+              type="button"
+              onClick={() => setPreviewUserUid(null)}
+              className="shrink-0 rounded-md border border-current px-2.5 py-0.5 text-[11px] font-semibold"
+            >
+              Kembali ke Super Admin
+            </button>
+          </div>
+        )}
+
+        <header className="no-print sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-[var(--color-line)] bg-[var(--color-surface)]/92 px-3 backdrop-blur-md sm:px-6">
+          <div className="flex min-w-0 items-center gap-2">
             <Button
               variant="outline"
               size="icon"
               onClick={() => setMobileNavOpen(true)}
               aria-label="Buka menu navigasi"
-              className="lg:hidden"
+              className="h-10 w-10 shrink-0 lg:hidden"
             >
-              <Icon name="menu" size={16} />
+              <Icon name="menu" size={17} />
             </Button>
-            <div className="flex items-center gap-1.5 text-xs">
+            <div className="flex min-w-0 items-center gap-1.5 text-xs">
               <span className="hidden font-semibold text-[var(--color-ink-subtle)] sm:inline">
                 MuriaEdu
               </span>
               <span className="hidden text-[var(--color-ink-subtle)] sm:inline">/</span>
-              <span className="font-semibold text-[var(--color-ink)]">
+              <span className="truncate font-semibold text-[var(--color-ink)]">
                 {MODULE_TITLES[activeModule]}
               </span>
             </div>
           </div>
 
           <div className="flex items-center gap-1.5 sm:gap-2">
+            {isSuperAdmin && !previewedProfile && distinctSchoolsInData.length > 0 && (
+              <select
+                aria-label="Filter sekolah aktif"
+                value={superAdminSchoolFilter}
+                onChange={(e) => setSuperAdminSchoolFilter(e.target.value)}
+                className="hidden max-w-[190px] truncate rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 py-1.5 text-xs font-medium outline-none md:block"
+              >
+                <option value="ALL">Semua Sekolah ({distinctSchoolsInData.length})</option>
+                {distinctSchoolsInData.map((s) => (
+                  <option key={s.npsn} value={s.npsn}>
+                    {s.nama} ({s.npsn})
+                  </option>
+                ))}
+              </select>
+            )}
+
             <button
               id="command-palette-trigger"
               type="button"
               onClick={() => setCommandOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 py-1.5 text-xs text-[var(--color-ink-muted)] transition hover:border-[var(--color-line-strong)] hover:text-[var(--color-ink)]"
+              aria-label="Cari cepat"
+              className="flex h-10 items-center gap-2 rounded-lg border border-[var(--color-line)] bg-[var(--color-canvas)] px-2.5 text-xs text-[var(--color-ink-muted)] transition hover:border-[var(--color-line-strong)] hover:text-[var(--color-ink)] sm:h-9"
             >
               <Icon name="search" size={14} />
               <span className="hidden md:inline">Cari cepat...</span>
@@ -999,6 +1283,7 @@ export default function App() {
               size="icon"
               onClick={handleToggleTheme}
               aria-label="Ganti tema terang atau gelap"
+              className="h-10 w-10 sm:h-9 sm:w-9"
             >
               <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
             </Button>
@@ -1007,6 +1292,7 @@ export default function App() {
               variant="outline"
               size="sm"
               onClick={() => void handleSignOut()}
+              className="h-10 sm:h-9"
             >
               <Icon name="logout" size={14} />
               <span className="hidden sm:inline">Keluar</span>
@@ -1016,14 +1302,14 @@ export default function App() {
 
         <main
           id="main-content"
-          className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 sm:py-7"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 py-5 pb-mobile-nav sm:px-6 sm:py-7 lg:pb-8"
         >
           <AnimatePresence mode="wait">
             <PageTransition key={activeModule}>
               {activeModule === 'beranda' && (
                 <PortalHub
                   profile={effectiveProfile}
-                  isSuperAdmin={isSuperAdmin}
+                  isSuperAdmin={isSuperAdmin && !previewedProfile}
                   students={students}
                   grades={grades}
                   formativeGrades={formativeGrades}
@@ -1075,6 +1361,48 @@ export default function App() {
                   onCreateBookEntry={handleCreateBookEntry}
                   onDeleteBookEntry={handleDeleteBookEntry}
                   onPromoteStudent={handlePromoteStudent}
+                  onNotify={showToast}
+                />
+              )}
+
+              {activeModule === 'absensi-kios' && (
+                <AbsensiKiosModule
+                  profile={effectiveProfile}
+                  students={students}
+                  attendance={attendance}
+                  faceProfiles={faceProfiles}
+                  onRecordKioskAttendance={handleRecordKioskAttendance}
+                  onSaveFaceProfile={saveStudentFaceProfile}
+                  onDeleteFaceProfile={deleteStudentFaceProfile}
+                  onNotify={showToast}
+                />
+              )}
+
+              {activeModule === 'kartu-siswa' && (
+                <KartuSiswaModule
+                  profile={effectiveProfile}
+                  students={students}
+                  onUpdateStudentPhoto={updateStudentPhoto}
+                  onSaveSchoolLogo={async (logoUrl) => {
+                    await handleSaveProfile({ ...ownProfile, schoolLogoUrl: logoUrl })
+                  }}
+                  onNotify={showToast}
+                />
+              )}
+
+              {activeModule === 'scanner-ljk' && (
+                <ScannerLjkModule
+                  profile={effectiveProfile}
+                  students={students}
+                  templates={ljkTemplates}
+                  onCreateTemplate={async (input) => {
+                    await createLjkTemplate(
+                      { ...input, npsn: input.npsn || activeSchoolNpsn },
+                      user?.uid,
+                    )
+                  }}
+                  onDeleteTemplate={deleteLjkTemplate}
+                  onSaveFormative={handleSaveFormative}
                   onNotify={showToast}
                 />
               )}
@@ -1131,7 +1459,8 @@ export default function App() {
                   key={rpmDraftSeed?.key ?? 0}
                   profile={effectiveProfile}
                   modules={rpmModules}
-                  geminiApiKey={effectiveProfile.geminiApiKey}
+                  geminiApiKey={ownProfile.geminiApiKey}
+                  geminiModel={ownProfile.geminiModel}
                   initialDraft={rpmDraftSeed?.draft ?? null}
                   onCreate={handleCreateRpm}
                   onDelete={handleDeleteRpm}
@@ -1144,7 +1473,8 @@ export default function App() {
                   key={soalSeed?.key ?? 0}
                   profile={effectiveProfile}
                   questions={questions}
-                  geminiApiKey={effectiveProfile.geminiApiKey}
+                  geminiApiKey={ownProfile.geminiApiKey}
+                  geminiModel={ownProfile.geminiModel}
                   initialSeed={soalSeed?.seed ?? null}
                   onCreate={handleCreateQuestion}
                   onDelete={handleDeleteQuestion}
@@ -1175,22 +1505,52 @@ export default function App() {
                 />
               )}
 
+              {activeModule === 'peta-fitur' && (
+                <PetaFiturModule
+                  isSuperAdmin={isSuperAdmin}
+                  onSelectModule={selectModule}
+                />
+              )}
+
               {activeModule === 'superadmin' && isSuperAdmin && (
                 <SuperAdminModule
                   currentUid={user.uid}
+                  currentEmail={user.email ?? 'Super Admin'}
                   users={allUsers}
+                  pushLogs={pushLogs}
+                  changelogEntries={changelogEntries}
+                  dummyCounts={dummyCounts}
+                  previewUserUid={previewUserUid}
+                  onSetPreviewUser={(uid) => {
+                    setPreviewUserUid(uid)
+                    if (uid) {
+                      const target = allUsers.find((u) => u.uid === uid)
+                      showToast(
+                        `Menampilkan pratinjau peran ${target?.role ?? ''} (${target?.nama ?? ''}).`,
+                      )
+                    } else {
+                      showToast('Kembali ke tampilan Super Admin.')
+                    }
+                  }}
                   onUpdateUser={handleUpdateUserApproval}
+                  onUpdatePengawasBinaan={handleUpdatePengawasBinaan}
                   onDeleteUser={handleDeleteUser}
+                  onCreateAnnouncement={handleCreateAnnouncement}
+                  onCreatePushLog={createPushLog}
+                  onCreateChangelog={createChangelogEntry}
+                  onUpdateChangelogStatus={updateChangelogEntryStatus}
+                  onNotify={showToast}
                 />
               )}
 
               {activeModule === 'pengaturan' && (
                 <PengaturanModule
-                  key={`${effectiveProfile.uid}-${effectiveProfile.nama}-${effectiveProfile.npsn}-${effectiveProfile.geminiApiKey}`}
-                  profile={effectiveProfile}
+                  key={`${ownProfile.uid}-${ownProfile.nama}-${ownProfile.npsn}-${ownProfile.geminiApiKey}-${ownProfile.geminiModel ?? ''}`}
+                  profile={ownProfile}
                   theme={theme}
                   onToggleTheme={handleToggleTheme}
                   onSaveProfile={handleSaveProfile}
+                  onNotify={showToast}
                 />
               )}
 
@@ -1200,6 +1560,53 @@ export default function App() {
             </PageTransition>
           </AnimatePresence>
         </main>
+
+        {/* Mobile Bottom Navigation Bar (5 thumb-friendly items, safe-area aware) */}
+        <nav
+          aria-label="Navigasi Cepat Mobile"
+          className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-[var(--color-line)] bg-[var(--color-surface)]/95 px-1 pt-1 backdrop-blur-md pb-safe lg:hidden"
+        >
+          {(
+            [
+              { id: 'beranda' as const, label: 'Beranda', icon: 'home' as IconName },
+              { id: 'administrasi' as const, label: 'Kelas', icon: 'folder' as IconName },
+              { id: 'absensi-kios' as const, label: 'Absensi', icon: 'face' as IconName },
+              { id: 'scanner-ljk' as const, label: 'LJK', icon: 'ljk' as IconName },
+            ] as const
+          ).map((item) => {
+            const active = activeModule === item.id
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => selectModule(item.id)}
+                className={`flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold transition ${
+                  active ? 'text-[var(--color-ink)]' : 'text-[var(--color-ink-subtle)]'
+                }`}
+              >
+                <span
+                  className={`flex h-7 w-11 items-center justify-center rounded-full transition ${
+                    active ? 'bg-[var(--color-brand)] text-[var(--color-brand-ink)]' : ''
+                  }`}
+                >
+                  <Icon name={item.icon} size={16} />
+                </span>
+                <span>{item.label}</span>
+              </button>
+            )
+          })}
+
+          <button
+            type="button"
+            onClick={() => setMobileNavOpen(true)}
+            className="flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl text-[10px] font-semibold text-[var(--color-ink-subtle)] transition hover:text-[var(--color-ink)]"
+          >
+            <span className="flex h-7 w-11 items-center justify-center rounded-full">
+              <Icon name="menu" size={16} />
+            </span>
+            <span>Menu</span>
+          </button>
+        </nav>
       </div>
 
       <CommandPalette

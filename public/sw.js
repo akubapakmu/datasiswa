@@ -1,6 +1,6 @@
-/* MuriaEdu Progressive Web App Service Worker */
-const CACHE_VERSION = 'muriaedu-pwa-v1.0.0'
-const DATA_CACHE = 'muriaedu-data-v1.0.0'
+/* MuriaEdu Service Worker — Offline Cache & Push Notifications */
+const CACHE_VERSION = 'muriaedu-app-v2.0.0'
+const DATA_CACHE = 'muriaedu-data-v2.0.0'
 
 const STATIC_DATA_URLS = [
   '/data_kurikulum_dengan_cp.json',
@@ -8,6 +8,7 @@ const STATIC_DATA_URLS = [
   '/data_kudus_wilayah.json',
   '/data_npsn_kudus.json',
   '/data_kalender_pendidikan.json',
+  '/changelog.json',
   '/favicon.svg',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
@@ -44,10 +45,10 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
+  if (url.pathname.startsWith('/api/')) return
 
-  // Cache-first with background refresh for large reference JSON datasets & icons
   const isReferenceAsset =
-    url.pathname.endsWith('.json') ||
+    (url.pathname.endsWith('.json') && url.pathname !== '/changelog.json') ||
     url.pathname.startsWith('/icons/') ||
     url.pathname === '/favicon.svg'
 
@@ -69,7 +70,6 @@ self.addEventListener('fetch', (event) => {
     return
   }
 
-  // Network-first for HTML/JS/CSS so Cloudflare Pages deployments reflect immediately
   event.respondWith(
     fetch(request)
       .then((response) => {
@@ -87,5 +87,62 @@ self.addEventListener('fetch', (event) => {
         }
         return new Response('Offline', { status: 503 })
       }),
+  )
+})
+
+/* Push Notification Handler (FCM HTTP v1 / Web Push) */
+self.addEventListener('push', (event) => {
+  let payload = {
+    title: 'MuriaEdu — Pemberitahuan',
+    body: 'Ada pembaruan baru di portal sekolah Anda.',
+    url: '/?modul=pemberitahuan',
+  }
+
+  if (event.data) {
+    try {
+      const json = event.data.json()
+      const notif = json.notification || {}
+      const data = json.data || {}
+      payload = {
+        title: notif.title || data.title || payload.title,
+        body: notif.body || data.body || payload.body,
+        url: data.url || (json.fcmOptions && json.fcmOptions.link) || payload.url,
+      }
+    } catch {
+      payload.body = event.data.text() || payload.body
+    }
+  }
+
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag: 'muriaedu-notif',
+      renotify: true,
+      data: { url: payload.url },
+    }),
+  )
+})
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const targetUrl = (event.notification.data && event.notification.data.url) || '/'
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clientsList) => {
+      for (const client of clientsList) {
+        if ('focus' in client) {
+          client.focus()
+          if ('navigate' in client && targetUrl) {
+            client.navigate(targetUrl).catch(() => {})
+          }
+          return
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl)
+      }
+      return undefined
+    }),
   )
 })

@@ -8,6 +8,7 @@ interface RpmModuleViewProps {
   profile?: UserProfile
   modules: RpmModule[]
   geminiApiKey: string
+  geminiModel?: string
   initialDraft?: Partial<RpmModuleInput> | null
   onCreate: (input: RpmModuleInput) => Promise<void>
   onDelete: (id: string) => Promise<void>
@@ -20,6 +21,8 @@ const EMPTY_RPM: RpmModuleInput = {
   fase: 'Fase A',
   kelas: '1',
   alokasiWaktu: '2 x 35 menit',
+  dimensiProfil: '',
+  praktikPedagogis: '',
   capaianPembelajaran: '',
   tujuanPembelajaran: '',
   langkahKegiatan: '',
@@ -30,6 +33,7 @@ export function RpmModuleView({
   profile,
   modules,
   geminiApiKey,
+  geminiModel,
   initialDraft,
   onCreate,
   onDelete,
@@ -46,7 +50,7 @@ export function RpmModuleView({
   async function handleGenerateAi() {
     if (!geminiApiKey.trim()) {
       onNotify(
-        'Masukkan Kode Akses Asisten AI di menu Pengaturan untuk menggunakan penyusun otomatis.',
+        'Masukkan kunci Gemini gratis pribadi Anda di menu Pengaturan untuk menggunakan penyusun RPM otomatis.',
         'error',
       )
       return
@@ -57,9 +61,9 @@ export function RpmModuleView({
     }
     setGenerating(true)
     try {
-      const aiDraft = await generateRpmWithGemini(geminiApiKey, form)
+      const aiDraft = await generateRpmWithGemini(geminiApiKey, form, geminiModel)
       setForm((prev) => ({ ...prev, ...aiDraft }))
-      onNotify('Draf RPM berhasil disusun oleh Asisten AI. Silakan tinjau lalu simpan.')
+      onNotify('Draf RPM Pembelajaran Mendalam berhasil disusun oleh Gemini. Silakan tinjau lalu simpan.')
     } catch (error) {
       onNotify(
         error instanceof Error ? error.message : 'Gagal menghubungi layanan Asisten AI.',

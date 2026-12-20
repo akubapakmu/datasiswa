@@ -16,6 +16,7 @@ interface BankSoalModuleProps {
   profile?: UserProfile
   questions: QuestionItem[]
   geminiApiKey: string
+  geminiModel?: string
   initialSeed?: { mapel: string; kelas: string; topik: string } | null
   onCreate: (input: QuestionInput) => Promise<void>
   onDelete: (id: string) => Promise<void>
@@ -40,6 +41,7 @@ export function BankSoalModule({
   profile,
   questions,
   geminiApiKey,
+  geminiModel,
   initialSeed,
   onCreate,
   onDelete,
@@ -58,7 +60,7 @@ export function BankSoalModule({
   async function handleGenerateAi() {
     if (!geminiApiKey.trim()) {
       onNotify(
-        'Masukkan Kode Akses Asisten AI di menu Pengaturan untuk membuat soal otomatis.',
+        'Masukkan kunci Gemini gratis pribadi di menu Pengaturan untuk membuat soal otomatis.',
         'error',
       )
       return
@@ -69,13 +71,17 @@ export function BankSoalModule({
     }
     setGenerating(true)
     try {
-      const draft = await generateQuestionWithGemini(geminiApiKey, {
-        mapel: form.mapel,
-        kelas: form.kelas || 'Umum',
-        tipe: form.tipe,
-        tingkat: form.tingkat,
-        topik: aiTopic,
-      })
+      const draft = await generateQuestionWithGemini(
+        geminiApiKey,
+        {
+          mapel: form.mapel,
+          kelas: form.kelas || 'Umum',
+          tipe: form.tipe,
+          tingkat: form.tingkat,
+          topik: aiTopic,
+        },
+        geminiModel,
+      )
       setForm((prev) => ({ ...prev, ...draft }))
       onNotify('Butir soal berhasil disusun oleh Asisten AI.')
     } catch (error) {

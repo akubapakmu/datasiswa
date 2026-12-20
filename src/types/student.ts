@@ -13,6 +13,10 @@ export interface StudentInput {
   telepon: string
   alamat: string
   status: StudentStatus
+  npsn?: string
+  namaSekolah?: string
+  photoUrl?: string
+  isDummy?: boolean
 }
 
 export interface Student extends StudentInput {

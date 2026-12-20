@@ -65,6 +65,27 @@ const SERVICES: Array<{
     icon: 'folder',
   },
   {
+    id: 'absensi-kios',
+    title: 'Absensi Kios QR & Wajah',
+    category: 'Kios Kehadiran',
+    subtitle: 'Mode kios pintu kelas di HP/tablet guru dengan pindai QR kartu & pengenalan wajah asli.',
+    icon: 'face',
+  },
+  {
+    id: 'kartu-siswa',
+    title: 'Kartu Siswa QR (CR80)',
+    category: 'Identitas',
+    subtitle: 'Cetak kartu pelajar ukuran KTP depan-belakang lengkap foto, logo sekolah, & PDF A4.',
+    icon: 'idCard',
+  },
+  {
+    id: 'scanner-ljk',
+    title: 'Scanner Lembar Jawab (LJK)',
+    category: 'Koreksi Otomatis',
+    subtitle: 'Foto LJK resmi MuriaEdu maupun LJK pabrikan terkalibrasi, nilai langsung masuk SANDI.',
+    icon: 'ljk',
+  },
+  {
     id: 'kurikulum',
     title: 'Kurikulum CP / TP / ATP',
     category: 'Referensi',
@@ -82,7 +103,7 @@ const SERVICES: Array<{
     id: 'rpm',
     title: 'Generator RPM',
     category: 'Perencanaan',
-    subtitle: 'Susun Modul Ajar dari data CP/TP atau asisten AI lengkap unduh PDF.',
+    subtitle: 'Susun Modul Ajar dari CP/TP atau Gemini gratis pribadi lengkap unduh PDF.',
     icon: 'sparkles',
   },
   {
@@ -107,10 +128,17 @@ const SERVICES: Array<{
     icon: 'bell',
   },
   {
+    id: 'peta-fitur',
+    title: 'Peta Fitur MuriaEdu',
+    category: 'Inventaris',
+    subtitle: 'Pelacak lengkap seluruh fitur aktif MuriaEdu, status versi, dan pintasan cepat.',
+    icon: 'checklist',
+  },
+  {
     id: 'pengaturan',
     title: 'Pengaturan',
     category: 'Akun & Sekolah',
-    subtitle: 'Profil guru & NPSN sekolah Kudus, kode akses asisten AI, dan tema.',
+    subtitle: 'Profil guru & NPSN Kudus, kunci Gemini gratis, notifikasi HP, dan tema.',
     icon: 'settings',
   },
   {

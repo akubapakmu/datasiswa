@@ -19,7 +19,7 @@ const STUDENTS_COLLECTION = 'students'
 
 function assertDb() {
   if (!db) {
-    throw new Error('Firebase Firestore belum dikonfigurasi.')
+    throw new Error('Layanan penyimpanan belum tersedia.')
   }
   return db
 }
@@ -48,6 +48,10 @@ function mapDocToStudent(id: string, data: DocumentData): Student {
     status: (['Aktif', 'Cuti', 'Lulus', 'Pindah'].includes(String(data.status))
       ? data.status
       : 'Aktif') as StudentStatus,
+    npsn: typeof data.npsn === 'string' ? data.npsn : '',
+    namaSekolah: typeof data.namaSekolah === 'string' ? data.namaSekolah : '',
+    photoUrl: typeof data.photoUrl === 'string' ? data.photoUrl : '',
+    isDummy: Boolean(data.isDummy),
     createdAt: toDate(data.createdAt),
     updatedAt: toDate(data.updatedAt),
     createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
@@ -86,6 +90,10 @@ export async function createStudent(input: StudentInput, userUid?: string): Prom
     telepon: input.telepon.trim(),
     alamat: input.alamat.trim(),
     status: input.status,
+    npsn: (input.npsn ?? '').trim(),
+    namaSekolah: (input.namaSekolah ?? '').trim(),
+    photoUrl: input.photoUrl ?? '',
+    isDummy: Boolean(input.isDummy),
     createdBy: userUid ?? '',
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
@@ -106,6 +114,17 @@ export async function updateStudent(id: string, input: StudentInput): Promise<vo
     telepon: input.telepon.trim(),
     alamat: input.alamat.trim(),
     status: input.status,
+    ...(input.npsn !== undefined ? { npsn: input.npsn.trim() } : {}),
+    ...(input.namaSekolah !== undefined ? { namaSekolah: input.namaSekolah.trim() } : {}),
+    ...(input.photoUrl !== undefined ? { photoUrl: input.photoUrl } : {}),
+    updatedAt: serverTimestamp(),
+  })
+}
+
+export async function updateStudentPhoto(id: string, photoUrl: string): Promise<void> {
+  const firestore = assertDb()
+  await updateDoc(doc(firestore, STUDENTS_COLLECTION, id), {
+    photoUrl,
     updatedAt: serverTimestamp(),
   })
 }

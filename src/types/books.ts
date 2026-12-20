@@ -27,6 +27,8 @@ export interface ClassScheduleInput {
   mapel: string
   guru: string
   ruang: string
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface ClassSchedule extends ClassScheduleInput {
@@ -48,6 +50,8 @@ export interface ClassBookEntryInput {
   detail: string
   tindakLanjut: string
   metadata?: Record<string, string>
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface ClassBookEntry extends ClassBookEntryInput {
@@ -70,6 +74,8 @@ export interface FormativeGradeInput {
   catatan: string
   remedialNilai?: number
   pengayaanCatatan?: string
+  npsn?: string
+  isDummy?: boolean
 }
 
 export interface FormativeGradeRecord extends FormativeGradeInput {

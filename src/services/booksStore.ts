@@ -59,6 +59,8 @@ export function subscribeSchedules(
             mapel: String(data.mapel ?? ''),
             guru: String(data.guru ?? ''),
             ruang: String(data.ruang ?? ''),
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -73,6 +75,8 @@ export async function createSchedule(input: ClassScheduleInput, uid?: string): P
   const firestore = assertDb()
   await addDoc(collection(firestore, 'class_schedules'), {
     ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -113,6 +117,8 @@ export function subscribeClassBooks(
               data.metadata && typeof data.metadata === 'object'
                 ? (data.metadata as Record<string, string>)
                 : undefined,
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             createdBy: typeof data.createdBy === 'string' ? data.createdBy : undefined,
             createdAt: toDate(data.createdAt),
           }
@@ -130,6 +136,8 @@ export async function createClassBookEntry(
   const firestore = assertDb()
   await addDoc(collection(firestore, 'class_books'), {
     ...input,
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -156,6 +164,8 @@ export async function applyStudentPromotion(
   })
   await addDoc(collection(firestore, 'class_books'), {
     ...logEntry,
+    npsn: (logEntry.npsn ?? '').trim(),
+    isDummy: Boolean(logEntry.isDummy),
     createdBy: uid ?? '',
     createdAt: serverTimestamp(),
   })
@@ -195,6 +205,8 @@ export function subscribeFormativeGrades(
             remedialNilai,
             pengayaanCatatan:
               typeof data.pengayaanCatatan === 'string' ? data.pengayaanCatatan : '',
+            npsn: typeof data.npsn === 'string' ? data.npsn : '',
+            isDummy: Boolean(data.isDummy),
             tuntas: effectiveScore >= kktp,
             updatedBy: typeof data.updatedBy === 'string' ? data.updatedBy : undefined,
             updatedAt: toDate(data.updatedAt),
@@ -217,6 +229,8 @@ export async function saveFormativeGrade(
   await setDoc(doc(firestore, 'formative_grades', docId), {
     ...input,
     mapel: input.mapel.trim(),
+    npsn: (input.npsn ?? '').trim(),
+    isDummy: Boolean(input.isDummy),
     tuntas: effectiveScore >= input.kktp,
     updatedBy: uid ?? '',
     updatedAt: serverTimestamp(),
